@@ -10,12 +10,42 @@ import { Experience } from "@/components/portfolio/Experience";
 import { Reviews } from "@/components/portfolio/Reviews";
 import { Stack } from "@/components/portfolio/Stack";
 import { Contact } from "@/components/portfolio/Contact";
+import { SiteContentProvider, useVisibleSections } from "@/hooks/use-site-content";
+import { fetchSiteContent } from "@/lib/content-api";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  // Resolved on the server so the rendered HTML already contains the saved
+  // copy — visitors and crawlers never see the fallback text.
+  loader: () => fetchSiteContent(),
+  component: HomePage,
 });
 
+function HomePage() {
+  const sections = Route.useLoaderData();
+  return (
+    <SiteContentProvider initial={sections}>
+      <Index />
+    </SiteContentProvider>
+  );
+}
+
+const SECTION_COMPONENTS: Record<string, () => React.ReactElement | null> = {
+  about: About,
+  services: Services,
+  work: Work,
+  experience: Experience,
+  reviews: Reviews,
+  stack: Stack,
+  contact: Contact,
+};
+
 function Index() {
+  const sections = useVisibleSections();
+  // Hero and the marquee sit outside the centred column, so they're placed by
+  // hand; everything else renders in whatever order the dashboard saved.
+  const showHero = sections.some((s) => s.key === "hero");
+  const inColumn = sections.filter((s) => s.key !== "hero");
+
   return (
     <div className="relative min-h-screen">
       <Sidebar />
@@ -42,16 +72,13 @@ function Index() {
         {/* Sidebar profile/stats shown inline on mobile */}
         <MobileSidebar />
 
-        <Hero />
+        {showHero ? <Hero /> : null}
         <Marquee />
         <div className="mx-auto max-w-5xl px-5 lg:px-10 pb-24 xl:pb-0 relative z-10">
-          <About />
-          <Services />
-          <Work />
-          <Experience />
-          <Reviews />
-          <Stack />
-          <Contact />
+          {inColumn.map((section) => {
+            const Component = SECTION_COMPONENTS[section.key];
+            return Component ? <Component key={section.key} /> : null;
+          })}
         </div>
       </main>
     </div>

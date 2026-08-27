@@ -1,50 +1,56 @@
 import { motion } from "motion/react";
+import { itemText, text, useSection } from "@/hooks/use-site-content";
+import { RichText } from "@/components/ui/rich-text";
 
 export function About() {
+  const section = useSection("about");
+
   return (
     <section id="about" className="relative py-14">
-      <SectionHeader num="02" tag="about" title="The developer" italic="behind the storefront." />
+      <SectionHeader {...section.heading!} />
       <div className="mt-8 grid gap-8 md:grid-cols-12">
         <div className="md:col-span-5 space-y-2">
-          {[
-            ["Location", "Philippines · Remote"],
-            ["Focus", "Shopify · Funnels · CRO"],
-            ["Languages", "English · Filipino"],
-            ["Availability", "Part-time / Full-time"],
-          ].map(([k, v]) => (
-            <div
-              key={k}
-              className="flex items-baseline justify-between border-b border-dashed border-border pb-2"
-            >
-              <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-                {k}
-              </span>
-              <span className="text-right text-base text-foreground">{v}</span>
-            </div>
-          ))}
+          {section.items.map((item, i) => {
+            const k = itemText(item, "label");
+            const v = itemText(item, "value");
+            return (
+              <div
+                key={`${k}-${i}`}
+                className="flex items-baseline justify-between border-b border-dashed border-border pb-2"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                  {k}
+                </span>
+                <span className="text-right text-base text-foreground">{v}</span>
+              </div>
+            );
+          })}
         </div>
 
         <div className="space-y-4 text-base leading-relaxed text-muted-foreground md:col-span-7">
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            Hi, I’m <span className="text-foreground font-semibold">Rafael</span>. I help Shopify
-            brands turn traffic into paying customers through conversion-focused development,
-            optimized funnels, strategic UX improvements, and technical SEO that drives long-term
-            organic growth.
-          </motion.p>
-          <motion.p
+            <RichText
+              as="p"
+              html={text(section, "paragraph1")}
+              className="[&_strong]:font-semibold [&_strong]:text-foreground"
+            />
+          </motion.div>
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
           >
-            Over the past <span className="text-foreground font-semibold">8+ years</span>, I’ve
-            partnered with startups and 7 to 8-figure eCommerce brands to build, optimize, and scale
-            high-performing stores that generate measurable revenue growth.
-          </motion.p>
+            <RichText
+              as="p"
+              html={text(section, "paragraph2")}
+              className="[&_strong]:font-semibold [&_strong]:text-foreground"
+            />
+          </motion.div>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -52,8 +58,7 @@ export function About() {
             transition={{ delay: 0.2 }}
             className="text-foreground border-l-2 border-lime pl-3 italic text-sm md:text-base"
           >
-            "You don't just need a developer. You need a Shopify growth partner who understands
-            commerce, conversion, and scale."
+            {text(section, "quote")}
           </motion.p>
         </div>
       </div>

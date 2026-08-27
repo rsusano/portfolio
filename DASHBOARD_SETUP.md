@@ -113,6 +113,24 @@ Free projects pause after 7 days with no database activity. Your live site
 querying for projects counts as activity, so this only bites if the site gets
 zero visitors for a full week. Unpausing is one click.
 
+## 6. Editing your homepage
+
+The **Homepage** tab lists every section of your public page. Drag them to
+reorder, use the switch to hide one, or click through to edit its wording.
+
+Your current copy is copied into the database automatically the first time you
+open that tab, so nothing looks different until you change something. Paragraphs
+that use bold text get a small editor with a bold button; lists like service
+tags or job highlights are one entry per line.
+
+Two things to know:
+
+- If the database is ever empty or unreachable, the site falls back to the copy
+  checked into `src/data/site-content.ts`. Editing can't take your page down.
+- Projects are still managed under **Projects**, and the contact form and social
+  links are still in code. You can hide or reorder those sections here, but not
+  reword them yet.
+
 ## Roadmap
 
 Built so far:
@@ -124,11 +142,13 @@ Built so far:
 - [x] Live message sync over Supabase Realtime, plus a notification bell
 - [x] Lead pipeline (New → Contacted → Qualified → Won/Lost), follow-up dates
       and a private follow-up log per lead
+- [x] Section-level editing: reorder and toggle homepage sections, Shopify-style
+- [x] Editable copy for hero, about, services, experience, reviews and stack,
+      with a bold/italic editor for paragraphs
 
 Planned next:
 
-- [ ] Section-level editing: reorder and toggle homepage sections, Shopify-style
-- [ ] Editable copy for hero, about, services, experience and stack
+- [ ] Editable sidebar, navigation and contact links (these still live in code)
 - [ ] Email notification when a new message arrives
 
 > **Re-run `supabase/schema.sql` after pulling changes that add tables.** It's

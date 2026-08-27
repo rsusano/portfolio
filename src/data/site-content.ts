@@ -1,0 +1,432 @@
+/**
+ * The homepage content model.
+ *
+ * Every editable section is described here: its heading, its singleton
+ * settings, and the shape of its repeatable items. The dashboard builds its
+ * forms from these descriptors, so adding a field means editing this file
+ * only — no new admin UI.
+ *
+ * The values double as defaults. If the database is empty or unreachable the
+ * site renders exactly what it does today, so content editing can never take
+ * the homepage down.
+ */
+
+export type SectionKey =
+  "hero" | "about" | "services" | "work" | "experience" | "reviews" | "stack" | "contact";
+
+export type FieldType = "text" | "textarea" | "richtext" | "list";
+
+export type Field = {
+  key: string;
+  label: string;
+  type: FieldType;
+  help?: string;
+};
+
+export type Heading = {
+  num: string;
+  tag: string;
+  title: string;
+  italic: string;
+};
+
+export type ItemData = Record<string, string | string[]>;
+
+export type SectionDefinition = {
+  key: SectionKey;
+  label: string;
+  description: string;
+  position: number;
+  /** Hero draws its own headline, so it has no standard section header. */
+  heading: Heading | null;
+  settingsFields: Field[];
+  settings: Record<string, string | string[]>;
+  /** Null when a section has no repeatable list. */
+  itemLabel: string | null;
+  itemFields: Field[];
+  items: ItemData[];
+  /**
+   * Set when the section's body content is owned by another part of the
+   * dashboard. Its heading and visibility are still editable here.
+   */
+  managedNote?: string;
+};
+
+export const SECTIONS: SectionDefinition[] = [
+  {
+    key: "hero",
+    label: "Hero",
+    description: "The first thing visitors see — headline, intro and stats.",
+    position: 0,
+    heading: null,
+    settingsFields: [
+      { key: "badge", label: "Badge", type: "text", help: "The small pill above the headline." },
+      { key: "headlineLead", label: "Headline start", type: "text" },
+      {
+        key: "headlineAccent",
+        label: "Headline accent",
+        type: "text",
+        help: "Shown in italic green.",
+      },
+      { key: "description", label: "Intro paragraph", type: "richtext" },
+      {
+        key: "rotator",
+        label: "Typing words",
+        type: "list",
+        help: "Cycled one at a time after the >_ prompt.",
+      },
+      { key: "ctaPrimaryLabel", label: "Primary button", type: "text" },
+      { key: "ctaPrimaryHref", label: "Primary button link", type: "text" },
+      { key: "ctaSecondaryLabel", label: "Secondary button", type: "text" },
+      { key: "ctaSecondaryHref", label: "Secondary button link", type: "text" },
+    ],
+    settings: {
+      badge: "v1.0 · Shopify Partner · Based in the Philippines",
+      headlineLead: "I build",
+      headlineAccent: "high-converting",
+      description:
+        "Hi, I’m <strong>Rafael</strong>. I help Shopify brands turn traffic into paying customers through conversion-focused development, optimized funnels, strategic UX improvements, and technical SEO that drives long-term organic growth.",
+      rotator: [
+        "Shopify Stores",
+        "Custom Themes",
+        "Sales Funnels",
+        "Landing Pages",
+        "CRO Strategies",
+        "Custom Sections",
+        "API Integrations",
+        "Optimized Speed",
+      ],
+      ctaPrimaryLabel: "Start a project",
+      ctaPrimaryHref: "#contact",
+      ctaSecondaryLabel: "See what I've built",
+      ctaSecondaryHref: "#work",
+    },
+    itemLabel: "Stat",
+    itemFields: [
+      { key: "value", label: "Number", type: "text" },
+      { key: "label", label: "Label", type: "text" },
+    ],
+    items: [
+      { value: "8+", label: "Years shipping" },
+      { value: "100+", label: "Stores launched" },
+      { value: "10+", label: "Companies" },
+    ],
+  },
+
+  {
+    key: "about",
+    label: "About",
+    description: "Your intro paragraphs and the quick facts list.",
+    position: 1,
+    heading: { num: "02", tag: "about", title: "The developer", italic: "behind the storefront." },
+    settingsFields: [
+      { key: "paragraph1", label: "First paragraph", type: "richtext" },
+      { key: "paragraph2", label: "Second paragraph", type: "richtext" },
+      {
+        key: "quote",
+        label: "Pull quote",
+        type: "textarea",
+        help: "Shown in italic with a green bar.",
+      },
+    ],
+    settings: {
+      paragraph1:
+        "Hi, I’m <strong>Rafael</strong>. I help Shopify brands turn traffic into paying customers through conversion-focused development, optimized funnels, strategic UX improvements, and technical SEO that drives long-term organic growth.",
+      paragraph2:
+        "Over the past <strong>8+ years</strong>, I’ve partnered with startups and 7 to 8-figure eCommerce brands to build, optimize, and scale high-performing stores that generate measurable revenue growth.",
+      quote:
+        '"You don\'t just need a developer. You need a Shopify growth partner who understands commerce, conversion, and scale."',
+    },
+    itemLabel: "Fact",
+    itemFields: [
+      { key: "label", label: "Label", type: "text" },
+      { key: "value", label: "Value", type: "text" },
+    ],
+    items: [
+      { label: "Location", value: "Philippines · Remote" },
+      { label: "Focus", value: "Shopify · Funnels · CRO" },
+      { label: "Languages", value: "English · Filipino" },
+      { label: "Availability", value: "Part-time / Full-time" },
+    ],
+  },
+
+  {
+    key: "services",
+    label: "Services",
+    description: "What you offer, as a grid of cards.",
+    position: 2,
+    heading: {
+      num: "03",
+      tag: "services",
+      title: "Everything your store needs,",
+      italic: "one operator.",
+    },
+    settingsFields: [],
+    settings: {},
+    itemLabel: "Service",
+    itemFields: [
+      { key: "title", label: "Title", type: "text" },
+      { key: "body", label: "Description", type: "textarea" },
+      { key: "tags", label: "Tags", type: "list" },
+    ],
+    items: [
+      {
+        title: "Shopify Theme & Plus Dev",
+        body: "Custom Shopify theme development, advanced Figma to Shopify builds, and advanced API integrations for Shopify Plus.",
+        tags: ["Liquid", "Theme Dev", "Shopify Plus"],
+      },
+      {
+        title: "Landing Pages & Funnels",
+        body: "High-converting product landing pages, advertorials, and optimized sales funnels built with Replo, PageFly, Gempages, or custom hand-coded.",
+        tags: ["Replo", "PageFly", "Funnels"],
+      },
+      {
+        title: "Speed & UX Optimization",
+        body: "Store optimization for lightning fast page load speeds, responsive mobile performance, and UX clarity that reduces user friction.",
+        tags: ["Speed", "Mobile Dev", "UX"],
+      },
+      {
+        title: "CRO & Funnel Strategy",
+        body: "Strategic CRO implementations to reduce cart abandonment, increase average order value (AOV), and design for purchase psychology.",
+        tags: ["CRO", "A/B Testing", "AOV"],
+      },
+      {
+        title: "Technical SEO & Schema",
+        body: "Search optimization including custom schema markup, search intent site structure, and crawling performance improvements.",
+        tags: ["SEO", "Schema", "Core Web Vitals"],
+      },
+      {
+        title: "Custom Code & Integrations",
+        body: "Custom functionality, payment integrations, custom checkout modifications, subscription workflows, and ERP synching.",
+        tags: ["API", "Custom JS", "ERP"],
+      },
+    ],
+  },
+
+  {
+    key: "work",
+    label: "Work",
+    description: "Your project grid.",
+    position: 3,
+    heading: { num: "04", tag: "work", title: "Selected work,", italic: "shipped and live." },
+    settingsFields: [],
+    settings: {},
+    itemLabel: null,
+    itemFields: [],
+    items: [],
+    managedNote:
+      "Projects are managed under Projects. Here you can rename the heading or hide the whole section.",
+  },
+
+  {
+    key: "experience",
+    label: "Experience",
+    description: "Your work history timeline.",
+    position: 4,
+    heading: {
+      num: "05",
+      tag: "experience",
+      title: "Eight years,",
+      italic: "many stores, zero drama.",
+    },
+    settingsFields: [],
+    settings: {},
+    itemLabel: "Role",
+    itemFields: [
+      { key: "date", label: "Dates", type: "text", help: "Free text, e.g. Jun 2025 — Present." },
+      { key: "role", label: "Job title", type: "text" },
+      { key: "company", label: "Company", type: "text" },
+      { key: "bullets", label: "Highlights", type: "list" },
+    ],
+    items: [
+      {
+        date: "Jun 2025 — Dec 2025",
+        role: "Shopify Full Stack Developer & QA Specialist",
+        company: "Ecom Capital",
+        bullets: [
+          "Led QA across Shopify + GemPages stores, ensuring polished, error-free handovers.",
+          "Built custom sections, cart drawers, Klaviyo integrations. Wired up Odoo, Dianxiaomi and Mebang ERP.",
+          "Delegated tasks across QA and dev, prepped handover reports, reported to operations.",
+        ],
+      },
+      {
+        date: "Sept 2025 — Dec 2025",
+        role: "Expert PageFlyer",
+        company: "Voxosa",
+        bullets: [
+          "Designed high-converting product landing pages for Meta Ads traffic.",
+          "A/B tested headlines, images and CTAs; integrated ReConvert, UpCart, AfterSell, Klaviyo.",
+          "Advanced customizations in HTML, CSS and JS on top of PageFly.",
+        ],
+      },
+      {
+        date: "Aug 2024 — Present",
+        role: "E-commerce Operations",
+        company: "FL International",
+        bullets: [
+          "Design and build funnels + listicle advertorials in PageFly with ERP integrations.",
+          "Bilingual (EN/ES) email support, supplier coordination, disputes, refunds.",
+          "Product-focused Spanish copywriting for landing pages.",
+        ],
+      },
+      {
+        date: "Mar 2025 — Jul 2025",
+        role: "Store Builder & Funnel Builder",
+        company: "Luminia International LLC",
+        bullets: [
+          "Full Shopify store builds with digital product setups and custom user flows.",
+          "High-converting funnels, advertorials and interactive quizzes.",
+          "Custom PageFly sections in HTML/CSS/JS.",
+        ],
+      },
+      {
+        date: "Jan 2024 — Jul 2024",
+        role: "WordPress + WooCommerce Developer",
+        company: "SpottedGal & NastyGal",
+        bullets: [
+          "Responsive WooCommerce sites with custom plugin/theme customization.",
+          "SEO best practices and performance work — measurable ranking + traffic lift.",
+        ],
+      },
+      {
+        date: "Dec 2022 — Nov 2023",
+        role: "Video Editor & Graphic Designer",
+        company: "Media Fame LLC",
+        bullets: [
+          "Branded graphics across digital and print.",
+          "Marketing videos for campaigns, social and client pitches.",
+        ],
+      },
+      {
+        date: "Mar 2018 — Sept 2022",
+        role: "Shopify Developer & E-commerce Expert",
+        company: "Nostros LLC",
+        bullets: [
+          "Custom Shopify builds aligned to brand identity.",
+          "Inventory, order processing, supplier coordination, EN/ES email support.",
+          "SEO and performance work that lifted traffic and conversions.",
+        ],
+      },
+    ],
+  },
+
+  {
+    key: "reviews",
+    label: "Reviews",
+    description: "Client testimonials shown in a carousel.",
+    position: 5,
+    heading: { num: "06", tag: "reviews", title: "What clients say", italic: "after we ship." },
+    settingsFields: [],
+    settings: {},
+    itemLabel: "Review",
+    itemFields: [
+      { key: "name", label: "Client name", type: "text" },
+      { key: "role", label: "Their role", type: "text" },
+      { key: "body", label: "Testimonial", type: "textarea" },
+      { key: "tag", label: "Project tag", type: "text" },
+    ],
+    items: [
+      {
+        name: "Emily R.",
+        role: "Founder, Skincare DTC",
+        body: "Rafael rebuilt our Shopify theme from scratch and doubled our conversion rate. Fast, meticulous, and actually understands merchandising.",
+        tag: "Shopify Plus · Theme rebuild",
+      },
+      {
+        name: "Marcus L.",
+        role: "CMO, Apparel Brand",
+        body: "He turned around a broken PageFly funnel in 48 hours. Our AOV jumped 22% within two weeks. Total pro — clear comms, zero drama.",
+        tag: "PageFly · Funnel rescue",
+      },
+      {
+        name: "Nadia K.",
+        role: "Ecom Manager, Home Goods",
+        body: "Klaviyo flows, checkout tweaks, Liquid customizations — Rafael handled it all. Feels like having a senior engineer on retainer.",
+        tag: "Klaviyo · Liquid dev",
+      },
+      {
+        name: "Diego S.",
+        role: "Agency Owner",
+        body: "White-labeled him on 6 client stores. Every ticket shipped on time, pixel-perfect. He's now our go-to Shopify specialist.",
+        tag: "Agency · White-label",
+      },
+      {
+        name: "Priya M.",
+        role: "Founder, Wellness Startup",
+        body: "From Figma to a live, converting store in three weeks. Rafael cares about performance and details most devs skip. 10/10.",
+        tag: "0→1 · Full build",
+      },
+    ],
+  },
+
+  {
+    key: "stack",
+    label: "Stack",
+    description: "Your tools, grouped into cards.",
+    position: 6,
+    heading: { num: "07", tag: "stack", title: "The tools,", italic: "the whole toolbox." },
+    settingsFields: [],
+    settings: {},
+    itemLabel: "Group",
+    itemFields: [
+      { key: "label", label: "Group name", type: "text" },
+      { key: "items", label: "Tools", type: "list" },
+    ],
+    items: [
+      {
+        label: "E-commerce & Platforms",
+        items: [
+          "Shopify",
+          "Shopify Plus",
+          "Storefront API",
+          "Admin API",
+          "WordPress",
+          "WooCommerce",
+        ],
+      },
+      {
+        label: "Page & Funnel Builders",
+        items: ["Replo", "PageFly", "GemPages", "Funnelish", "Sales Funnels", "Advertorials"],
+      },
+      {
+        label: "Languages & Core Tech",
+        items: ["Liquid", "JavaScript", "HTML", "CSS", "JSON", "React", "Node.js", "GraphQL"],
+      },
+      {
+        label: "Marketing & CRO",
+        items: ["CRO", "A/B Testing", "Klaviyo", "Meta Pixel", "Conversion Tracking"],
+      },
+      {
+        label: "Features & SEO",
+        items: [
+          "SEO Optimization",
+          "Bundling Systems",
+          "Subscription Systems",
+          "Payment Integrations",
+        ],
+      },
+      { label: "Design & Tools", items: ["Figma", "Photoshop", "ClickUp", "Notion", "Slack"] },
+    ],
+  },
+
+  {
+    key: "contact",
+    label: "Contact",
+    description: "The enquiry form and your links.",
+    position: 7,
+    heading: null,
+    settingsFields: [],
+    settings: {},
+    itemLabel: null,
+    itemFields: [],
+    items: [],
+    managedNote:
+      "The contact form and social links are still in code. You can reorder or hide the section here.",
+  },
+];
+
+export const SECTION_MAP = new Map(SECTIONS.map((s) => [s.key, s]));
+
+export function getDefinition(key: string): SectionDefinition | undefined {
+  return SECTION_MAP.get(key as SectionKey);
+}

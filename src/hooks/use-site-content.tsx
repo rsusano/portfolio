@@ -1,0 +1,79 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { defaultSections, fetchSiteContent, type ResolvedSection } from "@/lib/content-api";
+
+const SiteContentContext = createContext<ResolvedSection[]>(defaultSections());
+
+/**
+ * Loads homepage copy once and shares it with every section.
+ *
+ * The first render always uses the checked-in defaults so the server and client
+ * markup agree; saved content swaps in after hydration.
+ */
+export function SiteContentProvider({
+  children,
+  initial,
+}: {
+  children: ReactNode;
+  initial?: ResolvedSection[];
+}) {
+  const [sections, setSections] = useState<ResolvedSection[]>(initial ?? defaultSections);
+
+  useEffect(() => {
+    // Already resolved on the server for the first paint.
+    if (initial) return;
+
+    let active = true;
+    fetchSiteContent()
+      .then((next) => {
+        if (active) setSections(next);
+      })
+      .catch(() => {
+        /* fetchSiteContent already falls back to defaults */
+      });
+    return () => {
+      active = false;
+    };
+  }, [initial]);
+
+  return <SiteContentContext.Provider value={sections}>{children}</SiteContentContext.Provider>;
+}
+
+/** Every section in display order, hidden ones removed. */
+export function useVisibleSections(): ResolvedSection[] {
+  const sections = useContext(SiteContentContext);
+  return useMemo(() => sections.filter((s) => s.isVisible), [sections]);
+}
+
+/** One section's resolved content, falling back to its defaults. */
+export function useSection(key: string): ResolvedSection {
+  const sections = useContext(SiteContentContext);
+  const found = sections.find((s) => s.key === key);
+  if (found) return found;
+  const fallback = defaultSections().find((s) => s.key === key);
+  if (!fallback) throw new Error(`Unknown section: ${key}`);
+  return fallback;
+}
+
+/** Read a settings value as a string, with a safe default. */
+export function text(section: ResolvedSection, key: string, fallback = ""): string {
+  const value = section.settings[key];
+  return typeof value === "string" ? value : fallback;
+}
+
+/** Read a settings value as a list of strings. */
+export function list(section: ResolvedSection, key: string): string[] {
+  const value = section.settings[key];
+  return Array.isArray(value) ? value : [];
+}
+
+/** Read a field from a repeatable item as a string. */
+export function itemText(item: Record<string, unknown>, key: string): string {
+  const value = item[key];
+  return typeof value === "string" ? value : "";
+}
+
+/** Read a field from a repeatable item as a list of strings. */
+export function itemList(item: Record<string, unknown>, key: string): string[] {
+  const value = item[key];
+  return Array.isArray(value) ? (value as string[]) : [];
+}

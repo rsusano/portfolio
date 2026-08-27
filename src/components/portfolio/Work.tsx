@@ -6,10 +6,12 @@ import { ProjectImage } from "./ProjectImage";
 import { ProjectModal } from "./ProjectModal";
 import { projects as staticProjects, type Project } from "@/data/projects";
 import { fetchPublicProjects } from "@/lib/projects-api";
+import { useSection } from "@/hooks/use-site-content";
 
 const PAGE_SIZE = 6;
 
 export function Work() {
+  const { heading } = useSection("work");
   const [page, setPage] = useState(0);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   // Rendered from the static list first so the section never flashes empty,
@@ -42,7 +44,7 @@ export function Work() {
 
   return (
     <section id="work" className="relative py-14">
-      <SectionHeader num="04" tag="work" title="Selected work," italic="shipped and live." />
+      <SectionHeader {...heading!} />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((p, i) => (

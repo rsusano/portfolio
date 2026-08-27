@@ -1,39 +1,18 @@
 import { motion } from "motion/react";
 import { SectionHeader } from "./About";
-
-const groups = [
-  {
-    label: "E-commerce & Platforms",
-    items: ["Shopify", "Shopify Plus", "Storefront API", "Admin API", "WordPress", "WooCommerce"],
-  },
-  {
-    label: "Page & Funnel Builders",
-    items: ["Replo", "PageFly", "GemPages", "Funnelish", "Sales Funnels", "Advertorials"],
-  },
-  {
-    label: "Languages & Core Tech",
-    items: ["Liquid", "JavaScript", "HTML", "CSS", "JSON", "React", "Node.js", "GraphQL"],
-  },
-  {
-    label: "Marketing & CRO",
-    items: ["CRO", "A/B Testing", "Klaviyo", "Meta Pixel", "Conversion Tracking"],
-  },
-  {
-    label: "Features & SEO",
-    items: ["SEO Optimization", "Bundling Systems", "Subscription Systems", "Payment Integrations"],
-  },
-  { label: "Design & Tools", items: ["Figma", "Photoshop", "ClickUp", "Notion", "Slack"] },
-];
+import { itemList, itemText, useSection } from "@/hooks/use-site-content";
 
 export function Stack() {
+  const section = useSection("stack");
+
   return (
     <section id="stack" className="relative py-14">
-      <SectionHeader num="07" tag="stack" title="The tools," italic="the whole toolbox." />
+      <SectionHeader {...section.heading!} />
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {groups.map((g, i) => (
+        {section.items.map((group, i) => (
           <motion.div
-            key={g.label}
+            key={`${itemText(group, "label")}-${i}`}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -42,12 +21,14 @@ export function Stack() {
           >
             <div className="mb-3 flex items-center justify-between">
               <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                {g.label}
+                {itemText(group, "label")}
               </span>
-              <span className="font-mono text-[10px] text-lime">0{i + 1}</span>
+              <span className="font-mono text-[10px] text-lime">
+                {String(i + 1).padStart(2, "0")}
+              </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {g.items.map((it) => (
+              {itemList(group, "items").map((it) => (
                 <span
                   key={it}
                   className="rounded-md border border-border bg-background px-2 py-1 text-[12px] text-foreground transition-colors hover:border-lime hover:text-lime"

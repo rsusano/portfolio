@@ -1,23 +1,17 @@
 import { useEffect, useState } from "react";
-
-const rotator = [
-  "Shopify Stores",
-  "Custom Themes",
-  "Sales Funnels",
-  "Landing Pages",
-  "CRO Strategies",
-  "Custom Sections",
-  "API Integrations",
-  "Optimized Speed",
-];
+import { itemText, list, text, useSection } from "@/hooks/use-site-content";
+import { RichText } from "@/components/ui/rich-text";
 
 export function Hero() {
+  const section = useSection("hero");
+  const rotator = list(section, "rotator");
   const [i, setI] = useState(0);
   const [txt, setTxt] = useState("");
   const [del, setDel] = useState(false);
 
   useEffect(() => {
-    const word = rotator[i];
+    if (!rotator.length) return;
+    const word = rotator[i % rotator.length] ?? "";
     const speed = del ? 45 : 90;
     const t = setTimeout(() => {
       if (!del) {
@@ -32,7 +26,8 @@ export function Hero() {
       }
     }, speed);
     return () => clearTimeout(t);
-  }, [txt, del, i]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txt, del, i, rotator.length]);
 
   return (
     <section id="top" className="relative overflow-hidden pt-20 pb-14 lg:pt-16">
@@ -52,7 +47,7 @@ export function Hero() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-lime" />
               </span>
-              v1.0 · Shopify Partner · Based in the Philippines
+              {text(section, "badge")}
             </div>
 
             {/* Headline */}
@@ -60,8 +55,10 @@ export function Hero() {
               className="hero-fadein text-4xl font-medium leading-[0.95] tracking-tight md:text-6xl lg:text-7xl"
               style={{ animationDelay: "150ms" }}
             >
-              I build{" "}
-              <span className="font-display italic text-lime text-glow">high-converting</span>
+              {text(section, "headlineLead")}{" "}
+              <span className="font-display italic text-lime text-glow">
+                {text(section, "headlineAccent")}
+              </span>
               <br />
               <span className="inline-flex items-baseline whitespace-nowrap">
                 <span className="font-mono text-2xl text-muted-foreground md:text-4xl">&gt;_</span>
@@ -71,15 +68,13 @@ export function Hero() {
             </h1>
 
             {/* Description */}
-            <p
-              className="hero-fadein mt-5 max-w-xl text-base leading-relaxed text-muted-foreground"
-              style={{ animationDelay: "300ms" }}
-            >
-              Hi, I’m <span className="text-foreground font-semibold">Rafael</span>. I help Shopify
-              brands turn traffic into paying customers through conversion-focused development,
-              optimized funnels, strategic UX improvements, and technical SEO that drives long-term
-              organic growth.
-            </p>
+            <div className="hero-fadein" style={{ animationDelay: "300ms" }}>
+              <RichText
+                as="p"
+                html={text(section, "description")}
+                className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground"
+              />
+            </div>
 
             {/* CTA Buttons */}
             <div
@@ -87,19 +82,19 @@ export function Hero() {
               style={{ animationDelay: "400ms" }}
             >
               <a
-                href="#contact"
+                href={text(section, "ctaPrimaryHref", "#contact")}
                 className="group inline-flex items-center gap-2 rounded-full bg-lime px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform hover:scale-[1.02]"
               >
-                Start a project
+                {text(section, "ctaPrimaryLabel")}
                 <span className="grid h-5 w-5 place-items-center rounded-full bg-primary-foreground/20 transition-transform group-hover:translate-x-0.5">
                   →
                 </span>
               </a>
               <a
-                href="#work"
+                href={text(section, "ctaSecondaryHref", "#work")}
                 className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
               >
-                See what I've built
+                {text(section, "ctaSecondaryLabel")}
               </a>
             </div>
 
@@ -108,15 +103,11 @@ export function Hero() {
               className="hero-fadein mt-8 grid max-w-lg grid-cols-3 gap-4 border-t border-border pt-5"
               style={{ animationDelay: "550ms" }}
             >
-              {[
-                ["8+", "Years shipping"],
-                ["100+", "Stores launched"],
-                ["10+", "Companies"],
-              ].map(([n, l]) => (
-                <div key={l}>
-                  <dt className="font-display text-3xl text-lime">{n}</dt>
+              {section.items.map((stat, k) => (
+                <div key={`${itemText(stat, "label")}-${k}`}>
+                  <dt className="font-display text-3xl text-lime">{itemText(stat, "value")}</dt>
                   <dd className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    {l}
+                    {itemText(stat, "label")}
                   </dd>
                 </div>
               ))}

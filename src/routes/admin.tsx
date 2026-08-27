@@ -7,6 +7,7 @@ import {
   FolderGit2,
   Loader2,
   LogOut,
+  LayoutTemplate,
   Mail,
   Reply,
   Settings,
@@ -76,6 +77,7 @@ function TopBar({ email }: { email: string }) {
 
   const items = [
     { to: "/admin", label: "Projects", Icon: FolderGit2, exact: true },
+    { to: "/admin/content", label: "Homepage", Icon: LayoutTemplate, exact: false },
     { to: "/admin/messages", label: "Messages", Icon: Mail, exact: false },
     { to: "/admin/settings", label: "Settings", Icon: Settings, exact: false },
   ];

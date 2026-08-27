@@ -228,6 +228,64 @@ end
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Homepage sections: order, visibility, headings and copy
+-- ---------------------------------------------------------------------------
+
+-- One row per homepage section. `settings` holds the singleton fields for that
+-- section (headline, paragraphs, button labels); `heading` holds the shared
+-- section header. Both are jsonb so adding a field is a code change only.
+create table if not exists public.sections (
+  key        text primary key,
+  position   integer not null default 0,
+  is_visible boolean not null default true,
+  heading    jsonb,
+  settings   jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+-- Repeatable entries within a section: services, jobs, reviews, stack groups.
+create table if not exists public.section_items (
+  id          uuid primary key default gen_random_uuid(),
+  section_key text not null references public.sections (key) on delete cascade,
+  position    integer not null default 0,
+  data        jsonb not null default '{}'::jsonb,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists section_items_section_idx
+  on public.section_items (section_key, position);
+
+alter table public.sections enable row level security;
+alter table public.section_items enable row level security;
+
+-- Anyone can read the homepage; only the signed-in admin can change it.
+drop policy if exists "public reads sections" on public.sections;
+create policy "public reads sections"
+  on public.sections for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "admin manages sections" on public.sections;
+create policy "admin manages sections"
+  on public.sections for all
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "public reads section items" on public.section_items;
+create policy "public reads section items"
+  on public.section_items for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "admin manages section items" on public.section_items;
+create policy "admin manages section items"
+  on public.section_items for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- ---------------------------------------------------------------------------
 -- Storage: project screenshots and demo videos
 -- ---------------------------------------------------------------------------
 
