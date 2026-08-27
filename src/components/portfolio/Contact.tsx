@@ -1,21 +1,41 @@
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Linkedin, Send, CheckCircle2, Loader2 } from "lucide-react";
 import { SiUpwork } from "react-icons/si";
+import { submitMessage } from "@/lib/messages-api";
 
 export function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "success">("idle");
+  const [error, setError] = useState("");
+  // Hidden from people, irresistible to bots: a filled value means spam.
+  const honeypot = useRef("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.email || !form.message) return;
-    setStatus("sending");
-    setTimeout(() => {
+
+    if (honeypot.current) {
+      // Silently accept so the bot doesn't learn it was caught.
       setStatus("success");
       setForm({ name: "", email: "", message: "" });
-      setTimeout(() => setStatus("idle"), 5000);
-    }, 1500);
+      return;
+    }
+
+    setStatus("sending");
+    setError("");
+
+    const result = await submitMessage(form);
+
+    if (!result.ok) {
+      setError(result.error);
+      setStatus("idle");
+      return;
+    }
+
+    setStatus("success");
+    setForm({ name: "", email: "", message: "" });
+    setTimeout(() => setStatus("idle"), 8000);
   };
 
   return (
@@ -66,6 +86,14 @@ export function Contact() {
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                <input
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  onChange={(e) => (honeypot.current = e.target.value)}
+                  className="absolute h-0 w-0 opacity-0"
+                />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label
@@ -119,6 +147,11 @@ export function Contact() {
                     className="w-full rounded-lg border border-border bg-background/50 px-4 py-2.5 font-mono text-[12px] text-foreground placeholder-muted-foreground/60 outline-none transition-all focus:border-lime focus:ring-1 focus:ring-lime/30 min-h-[110px] resize-none"
                   />
                 </div>
+                {error && (
+                  <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
+                    {error}
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={status === "sending"}

@@ -1,12 +1,15 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ExternalLink, FolderGit2, Loader2, LogOut, Mail, Settings } from "lucide-react";
+import { Bell, ExternalLink, FolderGit2, Loader2, LogOut, Mail, Settings } from "lucide-react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { useMessages } from "@/hooks/use-messages";
+import type { MessageRow } from "@/lib/messages-api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Toaster } from "@/components/ui/sonner";
 
 export const Route = createFileRoute("/admin")({
@@ -56,6 +59,8 @@ function AdminLayout() {
 
 function TopBar({ email }: { email: string }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { rows } = useMessages("bell");
+  const unread = rows.filter((r) => !r.is_read);
 
   const items = [
     { to: "/admin", label: "Projects", Icon: FolderGit2, exact: true },
@@ -77,6 +82,7 @@ function TopBar({ email }: { email: string }) {
         <div className="flex-1" />
 
         <span className="hidden text-xs text-muted-foreground sm:block">{email}</span>
+        <NotificationBell unread={unread} />
         <Button variant="ghost" size="sm" asChild>
           <a href="/" target="_blank" rel="noreferrer">
             View site
@@ -107,6 +113,11 @@ function TopBar({ email }: { email: string }) {
             >
               <item.Icon className="h-4 w-4" />
               {item.label}
+              {item.to === "/admin/messages" && unread.length > 0 && (
+                <span className="rounded-full bg-foreground px-1.5 text-[10px] font-semibold leading-4 text-background">
+                  {unread.length}
+                </span>
+              )}
               {active && (
                 <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-foreground" />
               )}
@@ -115,6 +126,68 @@ function TopBar({ email }: { email: string }) {
         })}
       </nav>
     </header>
+  );
+}
+
+function NotificationBell({ unread }: { unread: MessageRow[] }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={
+            unread.length > 0 ? `Notifications, ${unread.length} unread` : "Notifications"
+          }
+          className="relative"
+        >
+          <Bell />
+          {unread.length > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-semibold leading-4 text-white">
+              {unread.length > 9 ? "9+" : unread.length}
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent align="end" className="w-80 p-0">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <span className="text-sm font-medium">Notifications</span>
+          <span className="text-xs text-muted-foreground">
+            {unread.length === 0 ? "All caught up" : `${unread.length} unread`}
+          </span>
+        </div>
+
+        {unread.length === 0 ? (
+          <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+            New enquiries appear here the moment they arrive.
+          </p>
+        ) : (
+          <ul className="max-h-80 divide-y divide-border overflow-y-auto">
+            {unread.slice(0, 8).map((row) => (
+              <li key={row.id}>
+                <Link
+                  to="/admin/messages"
+                  search={{ id: row.id }}
+                  onClick={() => setOpen(false)}
+                  className="block px-4 py-3 transition-colors hover:bg-secondary"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium">{row.name}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {new Date(row.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.message}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 

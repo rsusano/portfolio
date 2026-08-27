@@ -37,8 +37,70 @@ create table if not exists public.project_media (
   created_at timestamptz not null default now()
 );
 
+-- Contact form submissions. Anonymous visitors may insert but never read.
+create table if not exists public.messages (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  email      text not null,
+  message    text not null,
+  is_read    boolean not null default false,
+  created_at timestamptz not null default now(),
+
+  -- Cheap server-side spam and abuse limits, enforced by the database itself
+  -- so they hold no matter what the client sends.
+  constraint messages_name_length check (char_length(name) between 1 and 120),
+  constraint messages_email_length check (char_length(email) between 3 and 200),
+  constraint messages_email_shape check (email like '%_@_%.__%'),
+  constraint messages_body_length check (char_length(message) between 5 and 5000)
+);
+
+-- Lead tracking columns, added separately so the file stays re-runnable on a
+-- database that already has the original messages table.
+alter table public.messages
+  add column if not exists status text not null default 'new',
+  add column if not exists follow_up_at timestamptz,
+  add column if not exists updated_at timestamptz not null default now();
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'messages_status_valid'
+  ) then
+    alter table public.messages
+      add constraint messages_status_valid
+      check (status in ('new', 'contacted', 'qualified', 'won', 'lost'));
+  end if;
+end
+$$;
+
+-- Follow-up history kept out of the message body so the client's original
+-- words are never edited.
+create table if not exists public.message_notes (
+  id         uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages (id) on delete cascade,
+  body       text not null,
+  created_at timestamptz not null default now()
+);
+
+-- 'note' is a private reminder to yourself; 'reply' is an email that was
+-- actually delivered to the client.
+alter table public.message_notes
+  add column if not exists kind text not null default 'note';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'message_notes_kind_valid'
+  ) then
+    alter table public.message_notes
+      add constraint message_notes_kind_valid check (kind in ('note', 'reply'));
+  end if;
+end
+$$;
+
 create index if not exists projects_position_idx on public.projects (position);
 create index if not exists project_media_project_id_idx on public.project_media (project_id, position);
+create index if not exists messages_created_at_idx on public.messages (created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- Keep updated_at honest
@@ -68,6 +130,8 @@ create trigger projects_set_updated_at
 
 alter table public.projects enable row level security;
 alter table public.project_media enable row level security;
+alter table public.messages enable row level security;
+alter table public.message_notes enable row level security;
 
 drop policy if exists "public reads published projects" on public.projects;
 create policy "public reads published projects"
@@ -100,6 +164,68 @@ create policy "admin writes media"
   to authenticated
   using (true)
   with check (true);
+
+-- Anyone can send a message; only the dashboard can read or manage them.
+-- There is deliberately no select policy for anon, so submissions are
+-- write-only from the public site.
+drop policy if exists "anyone can send a message" on public.messages;
+create policy "anyone can send a message"
+  on public.messages for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "admin reads messages" on public.messages;
+create policy "admin reads messages"
+  on public.messages for select
+  to authenticated
+  using (true);
+
+drop policy if exists "admin manages messages" on public.messages;
+create policy "admin manages messages"
+  on public.messages for update
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "admin deletes messages" on public.messages;
+create policy "admin deletes messages"
+  on public.messages for delete
+  to authenticated
+  using (true);
+
+-- Follow-up notes are dashboard-only in every direction.
+drop policy if exists "admin manages notes" on public.message_notes;
+create policy "admin manages notes"
+  on public.message_notes for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- ---------------------------------------------------------------------------
+-- Realtime: stream new messages to the open dashboard
+-- ---------------------------------------------------------------------------
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'messages'
+  ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'message_notes'
+  ) then
+    alter publication supabase_realtime add table public.message_notes;
+  end if;
+end
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Storage: project screenshots and demo videos

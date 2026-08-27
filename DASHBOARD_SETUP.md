@@ -49,11 +49,38 @@ The anon key is meant to be public — it's visible in the browser on every
 Supabase site. Row Level Security is what actually protects your data, which is
 why step 2 matters. Never put the **service_role** key in this file.
 
-## 5. Deploy
+## 5. Replying by email (Gmail)
 
-In Vercel, go to **Settings → Environment Variables** and add the same two
-variables for Production, Preview, and Development. Redeploy, and `/admin` works
-on your live domain.
+The dashboard sends replies through your own Gmail account, so the client
+receives a normal email from you and their reply lands in your usual inbox.
+Google won't accept your account password for this, so you need an app password:
+
+1. Turn on **2-Step Verification** at
+   [myaccount.google.com/security](https://myaccount.google.com/security).
+2. Open **App passwords**, create one named "Portfolio dashboard", and copy the
+   16-character code.
+3. Add these to `.env` (note: `.env`, not `.env.local` — these are server-only
+   secrets and must never carry the `VITE_` prefix, or they'd be shipped to the
+   browser):
+
+```
+GMAIL_USER=you@gmail.com
+GMAIL_APP_PASSWORD=the16charcode
+GMAIL_FROM_NAME=Your Name
+```
+
+4. Restart the dev server.
+
+Every reply is BCC'd to you and saved into the message thread, so the dashboard
+holds the full history. Gmail allows 500 messages a day, which is far beyond
+what a portfolio inbox will ever need.
+
+## 6. Deploy
+
+In Vercel, go to **Settings → Environment Variables** and add all the variables
+above — the two `VITE_SUPABASE_*` ones plus the three `GMAIL_*` ones — for
+Production, Preview, and Development. Redeploy, and `/admin` works on your live
+domain.
 
 ---
 
@@ -91,9 +118,18 @@ zero visitors for a full week. Unpausing is one click.
 Built so far:
 
 - [x] Projects CMS with drag-and-drop ordering, media uploads, publish toggle
+- [x] Contact form saving to the database, with a honeypot for bots
+- [x] Messages inbox with read/unread, filtering and delete
+- [x] Send replies from the dashboard via Gmail SMTP, logged into the thread
+- [x] Live message sync over Supabase Realtime, plus a notification bell
+- [x] Lead pipeline (New → Contacted → Qualified → Won/Lost), follow-up dates
+      and a private follow-up log per lead
 
 Planned next:
 
-- [ ] Contact form actually saving submissions (it currently discards them)
-- [ ] Messages inbox for managing client enquiries
 - [ ] Section-level editing: reorder and toggle homepage sections, Shopify-style
+- [ ] Editable copy for hero, about, services, experience and stack
+- [ ] Email notification when a new message arrives
+
+> **Re-run `supabase/schema.sql` after pulling changes that add tables.** It's
+> idempotent, so running the whole file again is always safe.
