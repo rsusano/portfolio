@@ -136,15 +136,24 @@ async function getConnection(user: string, pass: string): Promise<ImapFlow> {
       socketTimeout: 5 * 60 * 1000,
     });
 
-    // A dropped socket should clear the pool, not crash the server.
-    client.on("error", () => {
+    // An unhandled 'error' event on an EventEmitter takes down the whole Node
+    // process, so a flaky socket must always find a listener here.
+    client.on("error", (err) => {
+      console.warn("[inbound] imap connection dropped:", (err as Error)?.message ?? err);
       pool = null;
     });
     client.on("close", () => {
       pool = null;
     });
 
-    await client.connect();
+    try {
+      await client.connect();
+    } catch (err) {
+      pool = null;
+      client.close();
+      throw err;
+    }
+
     pool = { client, user };
     return client;
   })();
