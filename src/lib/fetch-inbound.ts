@@ -243,10 +243,13 @@ async function closeConnection() {
  */
 function stripQuotedReply(body: string) {
   const markers = [
-    /^On .+ wrote:$/m,
-    /^-{2,}\s*Original Message\s*-{2,}$/im,
+    // Mail clients wrap this attribution across lines, so it can't be matched
+    // as a single line: "On <date> <name> <address>\nwrote:".
+    /^On\s[\s\S]{0,400}?\bwrote:/m,
+    /^-{2,}\s*Original Message\s*-{2,}/im,
     /^_{10,}$/m,
-    /^From: .+$/m,
+    /^From:\s.+$/m,
+    /^Sent from my /m,
   ];
 
   let cut = body.length;

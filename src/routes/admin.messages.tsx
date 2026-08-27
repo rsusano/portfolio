@@ -279,13 +279,8 @@ function MessageDetail({
         if (!accessToken) return;
 
         const result = await fetchInbound({ data: { accessToken, email: row.email } });
-        if (result.ok) {
-          setInbound(result.emails);
-          // You're looking right at it, so it shouldn't also ring the bell.
-          markLeadSeen(row.email);
-        } else {
-          console.warn("[inbound]", result.error);
-        }
+        if (result.ok) setInbound(result.emails);
+        else console.warn("[inbound]", result.error);
       } finally {
         inflight.current = false;
         if (!silent) setLoadingInbound(false);
