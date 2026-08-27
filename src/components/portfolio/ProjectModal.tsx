@@ -3,15 +3,17 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { motion } from "motion/react";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Link2, X } from "lucide-react";
 import { ProjectImage } from "./ProjectImage";
-import { projects, type ProjectMedia } from "@/data/projects";
+import type { Project, ProjectMedia } from "@/data/projects";
 
 const EMBED_HOSTS = /(youtube\.com|youtu\.be|loom\.com|vimeo\.com|player\.)/;
 
 export function ProjectModal({
+  projects,
   index,
   onIndexChange,
   onClose,
 }: {
+  projects: Project[];
   index: number | null;
   onIndexChange: (i: number) => void;
   onClose: () => void;
@@ -127,7 +129,7 @@ export function ProjectModal({
                   </div>
                 </div>
 
-                <MoreWork current={index ?? -1} onSelect={onIndexChange} />
+                <MoreWork projects={projects} current={index ?? -1} onSelect={onIndexChange} />
               </div>
             </>
           )}
@@ -197,7 +199,15 @@ function MediaBlock({ media, alt }: { media: ProjectMedia; alt: string }) {
   );
 }
 
-function MoreWork({ current, onSelect }: { current: number; onSelect: (i: number) => void }) {
+function MoreWork({
+  projects,
+  current,
+  onSelect,
+}: {
+  projects: Project[];
+  current: number;
+  onSelect: (i: number) => void;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
 
   const others = projects

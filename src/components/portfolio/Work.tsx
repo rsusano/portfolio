@@ -4,13 +4,27 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionHeader } from "./About";
 import { ProjectImage } from "./ProjectImage";
 import { ProjectModal } from "./ProjectModal";
-import { projects } from "@/data/projects";
+import { projects as staticProjects, type Project } from "@/data/projects";
+import { fetchPublicProjects } from "@/lib/projects-api";
 
 const PAGE_SIZE = 6;
 
 export function Work() {
   const [page, setPage] = useState(0);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  // Rendered from the static list first so the section never flashes empty,
+  // then swapped for whatever the dashboard has published.
+  const [projects, setProjects] = useState<Project[]>(staticProjects);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPublicProjects().then((list) => {
+      if (!cancelled) setProjects(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Open straight to a project when the page is loaded from a shared "copy link" URL.
   useEffect(() => {
@@ -20,7 +34,7 @@ export function Work() {
     if (i === -1) return;
     setPage(Math.floor(i / PAGE_SIZE));
     setOpenIndex(i);
-  }, []);
+  }, [projects]);
 
   const pageCount = Math.ceil(projects.length / PAGE_SIZE);
   const start = page * PAGE_SIZE;
@@ -105,6 +119,7 @@ export function Work() {
       )}
 
       <ProjectModal
+        projects={projects}
         index={openIndex}
         onIndexChange={(i) => {
           setOpenIndex(i);
