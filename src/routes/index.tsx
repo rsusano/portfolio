@@ -5,6 +5,7 @@ import { Hero } from "@/components/portfolio/Hero";
 import { Marquee } from "@/components/portfolio/Marquee";
 import { About } from "@/components/portfolio/About";
 import { Services } from "@/components/portfolio/Services";
+import { Work } from "@/components/portfolio/Work";
 import { Experience } from "@/components/portfolio/Experience";
 import { Reviews } from "@/components/portfolio/Reviews";
 import { Stack } from "@/components/portfolio/Stack";
@@ -28,11 +29,11 @@ function Index() {
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {/* Continuous dots background across middle and bottom sections */}
           <div className="absolute inset-0 dots-bg opacity-35 mask-gradient" />
-          
+
           {/* Soft ambient glow behind mid page (About / Services / Experience) */}
           <div className="absolute top-[25%] left-[5%] h-[300px] w-[300px] md:h-[500px] md:w-[500px] rounded-full bg-lime/10 blur-[80px] md:blur-[130px]" />
           <div className="absolute top-[42%] -right-[10%] h-[600px] w-[600px] rounded-full bg-signal/5 blur-[160px] hidden md:block" />
-          
+
           {/* Soft ambient glow behind bottom page (Reviews / Stack / Contact) */}
           <div className="absolute bottom-[25%] left-[15%] h-[400px] w-[400px] md:h-[600px] md:w-[600px] rounded-full bg-lime/8 blur-[100px] md:blur-[150px]" />
           <div className="absolute bottom-[5%] -right-[5%] h-[500px] w-[500px] rounded-full bg-signal/8 blur-[130px] hidden md:block" />
@@ -46,6 +47,7 @@ function Index() {
         <div className="mx-auto max-w-5xl px-5 lg:px-10 pb-24 xl:pb-0 relative z-10">
           <About />
           <Services />
+          <Work />
           <Experience />
           <Reviews />
           <Stack />

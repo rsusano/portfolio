@@ -1,0 +1,300 @@
+import { useEffect, useRef, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { motion } from "motion/react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Link2, X } from "lucide-react";
+import { ProjectImage } from "./ProjectImage";
+import { projects, type ProjectMedia } from "@/data/projects";
+
+const EMBED_HOSTS = /(youtube\.com|youtu\.be|loom\.com|vimeo\.com|player\.)/;
+
+export function ProjectModal({
+  index,
+  onIndexChange,
+  onClose,
+}: {
+  index: number | null;
+  onIndexChange: (i: number) => void;
+  onClose: () => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const project = index === null ? null : projects[index];
+
+  // Reset scroll position whenever a different project is loaded into the modal.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [index]);
+
+  return (
+    <DialogPrimitive.Root open={index !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          onKeyDown={(e) => {
+            if (index === null) return;
+            if (e.key === "ArrowRight") onIndexChange((index + 1) % projects.length);
+            if (e.key === "ArrowLeft")
+              onIndexChange((index - 1 + projects.length) % projects.length);
+          }}
+          className="fixed left-1/2 top-1/2 z-50 flex h-[92vh] w-[96vw] max-w-[1400px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+        >
+          {project && (
+            <>
+              <div className="relative flex shrink-0 items-start gap-4 border-b border-border bg-card/40 px-5 py-4 backdrop-blur-md md:px-8">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-lime">
+                    {"{% project %}"}
+                  </p>
+                  <DialogPrimitive.Title className="mt-1 truncate text-lg font-medium leading-tight md:text-2xl">
+                    {project.title}
+                  </DialogPrimitive.Title>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <CopyLinkButton slug={project.slug} />
+                  <DialogPrimitive.Close
+                    aria-label="Close"
+                    className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-lime hover:text-lime"
+                  >
+                    <X className="h-4 w-4" />
+                  </DialogPrimitive.Close>
+                </div>
+              </div>
+
+              <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
+                {/* Ambient glow to match the page background */}
+                <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lime/10 blur-3xl" />
+                <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-signal/5 blur-3xl" />
+
+                <div className="relative grid gap-8 px-5 py-6 md:px-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10">
+                  <aside className="lg:sticky lg:top-0 lg:self-start">
+                    <DialogPrimitive.Description className="sr-only">
+                      {project.blurb}
+                    </DialogPrimitive.Description>
+
+                    <Field label="My role">{project.role}</Field>
+
+                    <div className="mt-6">
+                      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Project description
+                      </p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+                        {project.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-6">
+                      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Skills and deliverables
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {project.skills.map((s) => (
+                          <span
+                            key={s}
+                            className="rounded-md border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <p className="mt-6 border-t border-dashed border-border pt-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Published {project.published}
+                    </p>
+
+                    {project.link && (
+                      <a
+                        href={project.link.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="mt-4 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2 text-[13px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
+                      >
+                        {project.link.label}
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {project.link?.note && (
+                      <p className="mt-2 font-mono text-[10px] text-muted-foreground">
+                        {project.link.note}
+                      </p>
+                    )}
+                  </aside>
+
+                  <div className="space-y-6">
+                    {project.media.map((m, i) => (
+                      <MediaBlock key={`${project.slug}-${i}`} media={m} alt={project.title} />
+                    ))}
+                  </div>
+                </div>
+
+                <MoreWork current={index ?? -1} onSelect={onIndexChange} />
+              </div>
+            </>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1 text-[13px] text-foreground">{children}</p>
+    </div>
+  );
+}
+
+function MediaBlock({ media, alt }: { media: ProjectMedia; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  const frame = "overflow-hidden rounded-xl border border-border bg-card";
+
+  let inner: React.ReactNode;
+
+  if (media.kind === "video" && !failed) {
+    inner = EMBED_HOSTS.test(media.src) ? (
+      <iframe
+        src={media.src}
+        title={media.caption ?? alt}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        className="aspect-video w-full"
+      />
+    ) : (
+      <video
+        src={media.src}
+        poster={media.poster}
+        controls
+        playsInline
+        preload="metadata"
+        onError={() => setFailed(true)}
+        className="aspect-video w-full bg-ink"
+      />
+    );
+  } else {
+    inner = (
+      <ProjectImage
+        src={media.kind === "image" ? media.src : (media.poster ?? "")}
+        alt={media.caption ?? alt}
+        className="w-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <figure>
+      <div className={frame}>{inner}</div>
+      {media.caption && (
+        <figcaption className="mt-2 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+          {media.caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+function MoreWork({ current, onSelect }: { current: number; onSelect: (i: number) => void }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const others = projects
+    .map((p, i) => ({ project: p, index: i }))
+    .filter((entry) => entry.index !== current);
+
+  if (others.length === 0) return null;
+
+  const scrollBy = (dir: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollBy({ left: dir * Math.max(track.clientWidth * 0.8, 280), behavior: "smooth" });
+  };
+
+  return (
+    <div className="relative border-t border-border bg-card/30 px-5 py-6 backdrop-blur-md md:px-8">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-lime">
+          <span className="text-muted-foreground">//</span>
+          More work
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => scrollBy(-1)}
+            aria-label="Scroll to previous projects"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-lime hover:text-lime"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollBy(1)}
+            aria-label="Scroll to next projects"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-lime hover:text-lime"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={trackRef}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {others.map(({ project, index }) => (
+          <motion.button
+            key={project.slug}
+            type="button"
+            whileHover={{ y: -2 }}
+            onClick={() => onSelect(index)}
+            className="group w-[240px] shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-lime/60"
+          >
+            <div className="relative aspect-[16/10] overflow-hidden bg-background">
+              <ProjectImage
+                src={project.cover}
+                alt={project.title}
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+            <p className="line-clamp-2 p-3 text-[13px] leading-snug transition-colors group-hover:text-lime">
+              {project.title}
+            </p>
+          </motion.button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CopyLinkButton({ slug }: { slug: string }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
+  const copy = async () => {
+    const url = `${window.location.origin}/?project=${slug}#work`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      /* clipboard unavailable — nothing useful to show the user */
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground transition-colors hover:border-lime hover:text-lime"
+    >
+      {copied ? <Check className="h-3.5 w-3.5 text-lime" /> : <Link2 className="h-3.5 w-3.5" />}
+      <span className="hidden sm:inline">{copied ? "Copied" : "Copy link"}</span>
+    </button>
+  );
+}

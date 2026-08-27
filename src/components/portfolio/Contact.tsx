@@ -34,12 +34,14 @@ export function Contact() {
           <div className="md:col-span-7 space-y-6">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-widest text-lime">
-                07 · {"{% contact %}"}
+                08 · {"{% contact %}"}
               </p>
               <h2 className="mt-3 text-4xl font-medium leading-[0.95] tracking-tight md:text-5xl">
                 Let's build
                 <br />
-                <span className="font-display italic text-lime text-glow">something that converts.</span>
+                <span className="font-display italic text-lime text-glow">
+                  something that converts.
+                </span>
               </h2>
               <p className="mt-4 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
                 Got a Shopify build, a landing page, or a custom feature that needs an experienced
@@ -55,7 +57,9 @@ export function Contact() {
                 className="flex flex-col items-center justify-center rounded-xl border border-lime/30 bg-lime/5 p-8 text-center"
               >
                 <CheckCircle2 className="h-12 w-12 text-lime" />
-                <h3 className="mt-3 text-lg font-medium text-foreground">Message sent successfully!</h3>
+                <h3 className="mt-3 text-lg font-medium text-foreground">
+                  Message sent successfully!
+                </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Thank you for reaching out, Rafael will get back to you shortly.
                 </p>
@@ -64,7 +68,10 @@ export function Contact() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="form-name" className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <label
+                      htmlFor="form-name"
+                      className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
+                    >
                       Name
                     </label>
                     <input
@@ -78,7 +85,10 @@ export function Contact() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="form-email" className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <label
+                      htmlFor="form-email"
+                      className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
+                    >
                       Email
                     </label>
                     <input
@@ -93,7 +103,10 @@ export function Contact() {
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="form-message" className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <label
+                    htmlFor="form-message"
+                    className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
+                  >
                     Message
                   </label>
                   <textarea

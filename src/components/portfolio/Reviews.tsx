@@ -8,40 +8,35 @@ const reviews = [
     name: "Emily R.",
     role: "Founder, Skincare DTC",
     stars: 5,
-    body:
-      "Rafael rebuilt our Shopify theme from scratch and doubled our conversion rate. Fast, meticulous, and actually understands merchandising.",
+    body: "Rafael rebuilt our Shopify theme from scratch and doubled our conversion rate. Fast, meticulous, and actually understands merchandising.",
     tag: "Shopify Plus · Theme rebuild",
   },
   {
     name: "Marcus L.",
     role: "CMO, Apparel Brand",
     stars: 5,
-    body:
-      "He turned around a broken PageFly funnel in 48 hours. Our AOV jumped 22% within two weeks. Total pro — clear comms, zero drama.",
+    body: "He turned around a broken PageFly funnel in 48 hours. Our AOV jumped 22% within two weeks. Total pro — clear comms, zero drama.",
     tag: "PageFly · Funnel rescue",
   },
   {
     name: "Nadia K.",
     role: "Ecom Manager, Home Goods",
     stars: 5,
-    body:
-      "Klaviyo flows, checkout tweaks, Liquid customizations — Rafael handled it all. Feels like having a senior engineer on retainer.",
+    body: "Klaviyo flows, checkout tweaks, Liquid customizations — Rafael handled it all. Feels like having a senior engineer on retainer.",
     tag: "Klaviyo · Liquid dev",
   },
   {
     name: "Diego S.",
     role: "Agency Owner",
     stars: 5,
-    body:
-      "White-labeled him on 6 client stores. Every ticket shipped on time, pixel-perfect. He's now our go-to Shopify specialist.",
+    body: "White-labeled him on 6 client stores. Every ticket shipped on time, pixel-perfect. He's now our go-to Shopify specialist.",
     tag: "Agency · White-label",
   },
   {
     name: "Priya M.",
     role: "Founder, Wellness Startup",
     stars: 5,
-    body:
-      "From Figma to a live, converting store in three weeks. Rafael cares about performance and details most devs skip. 10/10.",
+    body: "From Figma to a live, converting store in three weeks. Rafael cares about performance and details most devs skip. 10/10.",
     tag: "0→1 · Full build",
   },
 ];
@@ -53,7 +48,7 @@ export function Reviews() {
 
   return (
     <section id="reviews" className="relative py-14">
-      <SectionHeader num="05" tag="reviews" title="What clients say" italic="after we ship." />
+      <SectionHeader num="06" tag="reviews" title="What clients say" italic="after we ship." />
 
       <div className="mt-8 rounded-2xl border border-border bg-card/40 backdrop-blur-md p-6 md:p-8 relative overflow-hidden">
         {/* Glow Effects */}
@@ -99,9 +94,7 @@ export function Reviews() {
               <div key={r.name} className="w-full shrink-0 px-1">
                 <div className="relative rounded-xl border border-border bg-background p-6 md:p-8">
                   <Quote className="absolute right-6 top-6 h-8 w-8 text-lime/20" />
-                  <p className="text-lg leading-relaxed text-foreground md:text-xl">
-                    "{r.body}"
-                  </p>
+                  <p className="text-lg leading-relaxed text-foreground md:text-xl">"{r.body}"</p>
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
                     <div>
                       <p className="text-base font-semibold">{r.name}</p>

@@ -1,12 +1,23 @@
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Home, User, Wrench, Briefcase, Star, Layers, Mail, type LucideIcon } from "lucide-react";
+import {
+  Home,
+  User,
+  Wrench,
+  FolderGit2,
+  Briefcase,
+  Star,
+  Layers,
+  Mail,
+  type LucideIcon,
+} from "lucide-react";
 
 const links: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "#top", label: "Home", Icon: Home },
   { href: "#about", label: "About", Icon: User },
   { href: "#services", label: "Services", Icon: Wrench },
-  { href: "#work", label: "Experience", Icon: Briefcase },
+  { href: "#work", label: "Work", Icon: FolderGit2 },
+  { href: "#experience", label: "Experience", Icon: Briefcase },
   { href: "#reviews", label: "Reviews", Icon: Star },
   { href: "#stack", label: "Stack", Icon: Layers },
   { href: "#contact", label: "Contact", Icon: Mail },
@@ -22,7 +33,7 @@ export function RightNav() {
           if (e.isIntersecting) setActive("#" + e.target.id);
         });
       },
-      { rootMargin: "-40% 0px -55% 0px" }
+      { rootMargin: "-40% 0px -55% 0px" },
     );
     links.forEach((l) => {
       const el = document.querySelector(l.href);
@@ -116,7 +127,7 @@ export function MobileNav() {
           if (e.isIntersecting) setActive("#" + e.target.id);
         });
       },
-      { rootMargin: "-40% 0px -55% 0px" }
+      { rootMargin: "-40% 0px -55% 0px" },
     );
     links.forEach((l) => {
       const el = document.querySelector(l.href);
