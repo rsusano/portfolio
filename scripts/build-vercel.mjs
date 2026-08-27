@@ -45,9 +45,7 @@ console.log("✓ Static files copied  →  .vercel/output/static/");
 cpSync(join(root, "dist/server"), join(vercelOut, "functions/ssr.func"), {
   recursive: true,
 });
-console.log(
-  "✓ Server bundle copied →  .vercel/output/functions/ssr.func/"
-);
+console.log("✓ Server bundle copied →  .vercel/output/functions/ssr.func/");
 
 // 5. Write WinterCG → Node.js adapter as the function entry point
 writeFileSync(
@@ -103,7 +101,7 @@ export default async function handler(req, res) {
     res.end('<h1>500 Internal Server Error</h1>');
   }
 }
-`
+`,
 );
 console.log("✓ Function adapter created");
 
@@ -118,8 +116,8 @@ writeFileSync(
       shouldAddHelpers: true,
     },
     null,
-    2
-  )
+    2,
+  ),
 );
 console.log("✓ Function config written");
 
@@ -131,14 +129,11 @@ writeFileSync(
   JSON.stringify(
     {
       version: 3,
-      routes: [
-        { handle: "filesystem" },
-        { src: "/(.*)", dest: "/ssr" },
-      ],
+      routes: [{ handle: "filesystem" }, { src: "/(.*)", dest: "/ssr" }],
     },
     null,
-    2
-  )
+    2,
+  ),
 );
 console.log("✓ Routing config written");
 

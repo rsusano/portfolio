@@ -30,7 +30,10 @@ export function About() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            Hi, I’m <span className="text-foreground font-semibold">Rafael</span>. I help Shopify brands turn traffic into paying customers through conversion-focused development, optimized funnels, strategic UX improvements, and technical SEO that drives long-term organic growth.
+            Hi, I’m <span className="text-foreground font-semibold">Rafael</span>. I help Shopify
+            brands turn traffic into paying customers through conversion-focused development,
+            optimized funnels, strategic UX improvements, and technical SEO that drives long-term
+            organic growth.
           </motion.p>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -38,7 +41,9 @@ export function About() {
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
           >
-            Over the past <span className="text-foreground font-semibold">8+ years</span>, I’ve partnered with startups and 7 to 8-figure eCommerce brands to build, optimize, and scale high-performing stores that generate measurable revenue growth.
+            Over the past <span className="text-foreground font-semibold">8+ years</span>, I’ve
+            partnered with startups and 7 to 8-figure eCommerce brands to build, optimize, and scale
+            high-performing stores that generate measurable revenue growth.
           </motion.p>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -47,7 +52,8 @@ export function About() {
             transition={{ delay: 0.2 }}
             className="text-foreground border-l-2 border-lime pl-3 italic text-sm md:text-base"
           >
-            "You don't just need a developer. You need a Shopify growth partner who understands commerce, conversion, and scale."
+            "You don't just need a developer. You need a Shopify growth partner who understands
+            commerce, conversion, and scale."
           </motion.p>
         </div>
       </div>

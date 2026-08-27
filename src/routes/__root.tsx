@@ -77,14 +77,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Rafael Susano — Full Stack Shopify Developer | Shopify Expert | Funnels & CRO Expert" },
+      {
+        title:
+          "Rafael Susano — Full Stack Shopify Developer | Shopify Expert | Funnels & CRO Expert",
+      },
       {
         name: "description",
         content:
           "Hi, I’m Rafael. I help Shopify brands turn traffic into paying customers through conversion-focused development, optimized funnels, strategic UX improvements, and technical SEO that drives long-term organic growth.",
       },
       { name: "author", content: "Rafael Susano" },
-      { property: "og:title", content: "Rafael Susano — Full Stack Shopify Developer | Shopify Expert | Funnels & CRO Expert" },
+      {
+        property: "og:title",
+        content:
+          "Rafael Susano — Full Stack Shopify Developer | Shopify Expert | Funnels & CRO Expert",
+      },
       {
         property: "og:description",
         content:

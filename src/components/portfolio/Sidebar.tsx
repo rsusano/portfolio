@@ -1,4 +1,13 @@
-import { Github, Mail, MapPin, Globe, Linkedin, Mailbox, Layers, Image as ImageIcon } from "lucide-react";
+import {
+  Github,
+  Mail,
+  MapPin,
+  Globe,
+  Linkedin,
+  Mailbox,
+  Layers,
+  Image as ImageIcon,
+} from "lucide-react";
 import { motion } from "motion/react";
 import {
   SiShopify,
@@ -58,7 +67,11 @@ const skills = [
 const socials = [
   { icon: Github, label: "GitHub", href: "https://github.com/rsusano" },
   { icon: Linkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/rafael-susano/" },
-  { icon: SiUpwork, label: "Upwork", href: "https://www.upwork.com/freelancers/~01c2f2fbb4c2fa2b8b" },
+  {
+    icon: SiUpwork,
+    label: "Upwork",
+    href: "https://www.upwork.com/freelancers/~01c2f2fbb4c2fa2b8b",
+  },
   { icon: Mail, label: "Email", href: "mailto:rsusano123s@gmail.com" },
 ];
 
@@ -75,7 +88,10 @@ export function Sidebar() {
 
       <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
         {/* Profile */}
-        <div className="hero-fadein flex flex-col items-center text-center" style={{ animationDelay: "0ms" }}>
+        <div
+          className="hero-fadein flex flex-col items-center text-center"
+          style={{ animationDelay: "0ms" }}
+        >
           <div className="relative">
             <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-lime to-signal opacity-60 blur-md" />
             <img
@@ -95,11 +111,13 @@ export function Sidebar() {
 
         {/* Identity */}
         <dl className="space-y-2 rounded-xl border border-border bg-background/50 p-3 text-[13px]">
-          {([
-            [MapPin, "Residence", "Philippines"],
-            [Globe, "Timezone", "GMT+8"],
-            [Mail, "Contact", "EN · FIL"],
-          ] as const).map(([Icon, k, v], i) => (
+          {(
+            [
+              [MapPin, "Residence", "Philippines"],
+              [Globe, "Timezone", "GMT+8"],
+              [Mail, "Contact", "EN · FIL"],
+            ] as const
+          ).map(([Icon, k, v], i) => (
             <div key={i} className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 <Icon className="h-3.5 w-3.5" />
@@ -132,10 +150,7 @@ export function Sidebar() {
               <div key={l.name}>
                 <div className="mb-1 flex items-center justify-between font-mono text-[12px]">
                   <span className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ background: l.color }}
-                    />
+                    <span className="h-2 w-2 rounded-full" style={{ background: l.color }} />
                     <span style={{ color: l.color }}>{l.name}</span>
                   </span>
                   <span className="text-muted-foreground">{l.pct}%</span>
@@ -167,7 +182,10 @@ export function Sidebar() {
                 title={name}
                 className="group relative grid aspect-square place-items-center rounded-md border border-border bg-background transition-all hover:border-lime hover:-translate-y-0.5"
               >
-                <Icon className="h-4 w-4 transition-transform group-hover:scale-110" style={{ color }} />
+                <Icon
+                  className="h-4 w-4 transition-transform group-hover:scale-110"
+                  style={{ color }}
+                />
                 <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider opacity-0 shadow-md transition-opacity group-hover:opacity-100 z-10">
                   {name}
                 </span>
@@ -267,11 +285,13 @@ export function MobileSidebar() {
 
       {/* Identity */}
       <dl className="space-y-2 rounded-xl border border-border bg-background/50 p-3 text-[13px]">
-        {([
-          [MapPin, "Residence", "Philippines"],
-          [Globe, "Timezone", "GMT+8"],
-          [Mail, "Contact", "EN · FIL"],
-        ] as const).map(([Icon, k, v], i) => (
+        {(
+          [
+            [MapPin, "Residence", "Philippines"],
+            [Globe, "Timezone", "GMT+8"],
+            [Mail, "Contact", "EN · FIL"],
+          ] as const
+        ).map(([Icon, k, v], i) => (
           <div key={i} className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
               <Icon className="h-3.5 w-3.5" />
@@ -336,7 +356,10 @@ export function MobileSidebar() {
               title={name}
               className="group relative grid aspect-square place-items-center rounded-md border border-border bg-background transition-all hover:border-lime hover:-translate-y-0.5"
             >
-              <Icon className="h-4 w-4 transition-transform group-hover:scale-110" style={{ color }} />
+              <Icon
+                className="h-4 w-4 transition-transform group-hover:scale-110"
+                style={{ color }}
+              />
             </div>
           ))}
         </div>
