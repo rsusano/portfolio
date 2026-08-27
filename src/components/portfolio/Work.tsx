@@ -6,22 +6,27 @@ import { ProjectImage } from "./ProjectImage";
 import { ProjectModal } from "./ProjectModal";
 import { projects as staticProjects, type Project } from "@/data/projects";
 import { fetchPublicProjects } from "@/lib/projects-api";
-import { useSection } from "@/hooks/use-site-content";
+import { text, usePreviewProjects, useSection } from "@/hooks/use-site-content";
 
-const PAGE_SIZE = 6;
+const DEFAULT_PAGE_SIZE = 6;
 
 export function Work() {
-  const { heading } = useSection("work");
+  const section = useSection("work");
+  const { heading } = section;
+  const pageSize = clampPageSize(text(section, "cardsPerPage"));
   const [page, setPage] = useState(0);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   // Rendered from the static list first so the section never flashes empty,
   // then swapped for whatever the dashboard has published.
-  const [projects, setProjects] = useState<Project[]>(staticProjects);
+  const [saved, setSaved] = useState<Project[]>(staticProjects);
+  // Inside the dashboard preview, unsaved edits win over what's published.
+  const previewProjects = usePreviewProjects();
+  const projects = previewProjects ?? saved;
 
   useEffect(() => {
     let cancelled = false;
     fetchPublicProjects().then((list) => {
-      if (!cancelled) setProjects(list);
+      if (!cancelled) setSaved(list);
     });
     return () => {
       cancelled = true;
@@ -34,13 +39,15 @@ export function Work() {
     if (!slug) return;
     const i = projects.findIndex((p) => p.slug === slug);
     if (i === -1) return;
-    setPage(Math.floor(i / PAGE_SIZE));
+    setPage(Math.floor(i / pageSize));
     setOpenIndex(i);
-  }, [projects]);
+  }, [projects, pageSize]);
 
-  const pageCount = Math.ceil(projects.length / PAGE_SIZE);
-  const start = page * PAGE_SIZE;
-  const visible = projects.slice(start, start + PAGE_SIZE);
+  const pageCount = Math.ceil(projects.length / pageSize);
+  // Changing the page size can leave the viewer past the last page.
+  const currentPage = Math.min(page, Math.max(pageCount - 1, 0));
+  const start = currentPage * pageSize;
+  const visible = projects.slice(start, start + pageSize);
 
   return (
     <section id="work" className="relative py-14">
@@ -87,7 +94,7 @@ export function Work() {
         <div className="mt-8 flex items-center justify-center gap-2">
           <PageArrow
             label="Previous page"
-            disabled={page === 0}
+            disabled={currentPage === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -99,9 +106,9 @@ export function Work() {
               type="button"
               onClick={() => setPage(k)}
               aria-label={`Go to page ${k + 1}`}
-              aria-current={k === page ? "page" : undefined}
+              aria-current={k === currentPage ? "page" : undefined}
               className={`grid h-9 w-9 place-items-center rounded-full border font-mono text-[12px] transition-all ${
-                k === page
+                k === currentPage
                   ? "border-lime bg-lime/10 text-lime shadow-[0_0_12px_var(--lime)]"
                   : "border-border bg-background text-muted-foreground hover:border-muted-foreground hover:text-foreground"
               }`}
@@ -112,7 +119,7 @@ export function Work() {
 
           <PageArrow
             label="Next page"
-            disabled={page === pageCount - 1}
+            disabled={currentPage === pageCount - 1}
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
           >
             <ChevronRight className="h-4 w-4" />
@@ -125,12 +132,19 @@ export function Work() {
         index={openIndex}
         onIndexChange={(i) => {
           setOpenIndex(i);
-          setPage(Math.floor(i / PAGE_SIZE));
+          setPage(Math.floor(i / pageSize));
         }}
         onClose={() => setOpenIndex(null)}
       />
     </section>
   );
+}
+
+/** Keep a hand-typed setting from producing zero or absurd page sizes. */
+function clampPageSize(raw: string): number {
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) return DEFAULT_PAGE_SIZE;
+  return Math.min(Math.max(parsed, 1), 12);
 }
 
 function PageArrow({

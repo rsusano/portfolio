@@ -30,6 +30,8 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isEditor = pathname.startsWith("/admin/content");
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -46,7 +48,7 @@ function AdminLayout() {
   }, []);
 
   return (
-    <div className="admin-theme min-h-screen">
+    <div className={`admin-theme ${isEditor ? "flex h-screen flex-col" : "min-h-screen"}`}>
       {!isSupabaseConfigured ? (
         <SetupNotice />
       ) : loading ? (
@@ -58,9 +60,17 @@ function AdminLayout() {
       ) : (
         <>
           <TopBar email={session.user.email ?? ""} />
-          <main className="mx-auto max-w-6xl px-6 py-8">
-            <Outlet />
-          </main>
+          {/* The homepage editor is a full-bleed three-panel workspace; every
+              other screen sits in the standard centred column. */}
+          {isEditor ? (
+            <main className="min-h-0 flex-1">
+              <Outlet />
+            </main>
+          ) : (
+            <main className="mx-auto max-w-6xl px-6 py-8">
+              <Outlet />
+            </main>
+          )}
         </>
       )}
       <Toaster position="bottom-right" theme="dark" />

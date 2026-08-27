@@ -14,13 +14,16 @@
 export type SectionKey =
   "hero" | "about" | "services" | "work" | "experience" | "reviews" | "stack" | "contact";
 
-export type FieldType = "text" | "textarea" | "richtext" | "list";
+export type FieldType = "text" | "textarea" | "richtext" | "list" | "number";
 
 export type Field = {
   key: string;
   label: string;
   type: FieldType;
   help?: string;
+  /** Bounds for number fields. */
+  min?: number;
+  max?: number;
 };
 
 export type Heading = {
@@ -209,13 +212,20 @@ export const SECTIONS: SectionDefinition[] = [
     description: "Your project grid.",
     position: 3,
     heading: { num: "04", tag: "work", title: "Selected work,", italic: "shipped and live." },
-    settingsFields: [],
-    settings: {},
+    settingsFields: [
+      {
+        key: "cardsPerPage",
+        label: "Cards per page",
+        type: "number",
+        min: 1,
+        max: 12,
+        help: "How many projects show before the pagination arrows.",
+      },
+    ],
+    settings: { cardsPerPage: "6" },
     itemLabel: null,
     itemFields: [],
     items: [],
-    managedNote:
-      "Projects are managed under Projects. Here you can rename the heading or hide the whole section.",
   },
 
   {

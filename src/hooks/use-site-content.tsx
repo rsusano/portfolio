@@ -1,7 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { defaultSections, fetchSiteContent, type ResolvedSection } from "@/lib/content-api";
+import { isPreviewWindow, postToParent, type PreviewMessage } from "@/lib/preview-bridge";
+import type { Project } from "@/data/projects";
 
 const SiteContentContext = createContext<ResolvedSection[]>(defaultSections());
+/** Non-null only inside the dashboard preview frame. */
+const PreviewProjectsContext = createContext<Project[] | null>(null);
 
 /**
  * Loads homepage copy once and shares it with every section.
@@ -17,6 +21,7 @@ export function SiteContentProvider({
   initial?: ResolvedSection[];
 }) {
   const [sections, setSections] = useState<ResolvedSection[]>(initial ?? defaultSections);
+  const [previewProjects, setPreviewProjects] = useState<Project[] | null>(null);
 
   useEffect(() => {
     // Already resolved on the server for the first paint.
@@ -35,7 +40,103 @@ export function SiteContentProvider({
     };
   }, [initial]);
 
-  return <SiteContentContext.Provider value={sections}>{children}</SiteContentContext.Provider>;
+  usePreviewChannel(setSections, setPreviewProjects);
+
+  return (
+    <SiteContentContext.Provider value={sections}>
+      <PreviewProjectsContext.Provider value={previewProjects}>
+        {children}
+      </PreviewProjectsContext.Provider>
+    </SiteContentContext.Provider>
+  );
+}
+
+/** Projects being edited in the dashboard, or null on the real site. */
+export function usePreviewProjects(): Project[] | null {
+  return useContext(PreviewProjectsContext);
+}
+
+const HIGHLIGHT_STYLE = `
+  [data-preview-selected="true"] {
+    outline: 2px solid var(--lime, #b9ff3c);
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
+  [data-preview-hover]:hover {
+    outline: 1px dashed color-mix(in srgb, var(--lime, #b9ff3c) 60%, transparent);
+    outline-offset: 4px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+`;
+
+/**
+ * When the page is loaded inside the dashboard's preview frame, take content
+ * from the editor instead of the database and report clicks back so the editor
+ * can follow along.
+ */
+function usePreviewChannel(
+  setSections: (sections: ResolvedSection[]) => void,
+  setProjects: (projects: Project[]) => void,
+) {
+  useEffect(() => {
+    if (!isPreviewWindow()) return;
+
+    const style = document.createElement("style");
+    style.textContent = HIGHLIGHT_STYLE;
+    document.head.appendChild(style);
+
+    const sectionElements = () => Array.from(document.querySelectorAll<HTMLElement>("section[id]"));
+
+    const markHoverable = () => {
+      for (const el of sectionElements()) el.dataset.previewHover = "";
+    };
+
+    const select = (key: string | null) => {
+      for (const el of sectionElements()) {
+        const isMatch = el.id === key || (key === "hero" && el.id === "top");
+        if (isMatch) {
+          el.dataset.previewSelected = "true";
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          delete el.dataset.previewSelected;
+        }
+      }
+    };
+
+    const onMessage = (event: MessageEvent<PreviewMessage>) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (data?.type === "portfolio:content") {
+        setSections(data.sections);
+        setProjects(data.projects);
+        // New content may have added sections, so re-tag after it paints.
+        requestAnimationFrame(markHoverable);
+      } else if (data?.type === "portfolio:select") {
+        select(data.key);
+      }
+    };
+
+    // Report the section under the pointer without swallowing the click, so
+    // links and buttons in the preview still behave normally.
+    const onPointerDown = (event: PointerEvent) => {
+      const section = (event.target as HTMLElement | null)?.closest("section[id]");
+      if (!section) return;
+      const key = section.id === "top" ? "hero" : section.id;
+      postToParent({ type: "portfolio:clicked", key });
+    };
+
+    window.addEventListener("message", onMessage);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    markHoverable();
+    postToParent({ type: "portfolio:ready" });
+
+    return () => {
+      window.removeEventListener("message", onMessage);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      style.remove();
+    };
+  }, [setSections, setProjects]);
 }
 
 /** Every section in display order, hidden ones removed. */

@@ -207,6 +207,132 @@ export async function deleteSectionItem(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** A section as held in the editor, including unsaved items. */
+export type DraftSection = ResolvedSection & {
+  itemRows: Array<{ id: string; data: ItemData }>;
+};
+
+/** Everything the editor needs in one call, with item ids preserved. */
+export async function fetchDraft(): Promise<DraftSection[]> {
+  const supabase = getSupabase();
+  const [sections, { data: items, error }] = await Promise.all([
+    fetchSectionsForAdmin(),
+    supabase.from("section_items").select("*").order("position", { ascending: true }),
+  ]);
+  if (error) throw error;
+
+  const rows = (items ?? []) as SectionItemRow[];
+
+  return sections.map((section) => ({
+    ...section,
+    itemRows: rows
+      .filter((i) => i.section_key === section.key)
+      .sort((a, b) => a.position - b.position)
+      .map((i) => ({ id: i.id, data: i.data })),
+  }));
+}
+
+/**
+ * Write the whole editor state in one go: section order, visibility, headings,
+ * settings, and every item (added, edited, reordered or removed).
+ *
+ * Items whose id starts with `new-` haven't been saved yet; anything missing
+ * from the draft that exists in the database is treated as deleted.
+ */
+export async function saveDraft(drafts: DraftSection[]): Promise<void> {
+  const supabase = getSupabase();
+
+  const sectionWrites = drafts.map((draft, position) =>
+    supabase
+      .from("sections")
+      .update({
+        position,
+        is_visible: draft.isVisible,
+        heading: draft.heading,
+        settings: draft.settings,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("key", draft.key),
+  );
+
+  const { data: existing, error: existingError } = await supabase
+    .from("section_items")
+    .select("id, section_key");
+  if (existingError) throw existingError;
+
+  const keptIds = new Set(
+    drafts.flatMap((d) => d.itemRows.map((i) => i.id)).filter((id) => !id.startsWith("new-")),
+  );
+  const editedKeys = new Set(drafts.map((d) => d.key));
+  const removedIds = (existing ?? [])
+    .filter((row) => {
+      const item = row as { id: string; section_key: string };
+      return editedKeys.has(item.section_key) && !keptIds.has(item.id);
+    })
+    .map((row) => (row as { id: string }).id);
+
+  const itemWrites = drafts.flatMap((draft) =>
+    draft.itemRows.map((item, position) =>
+      item.id.startsWith("new-")
+        ? supabase
+            .from("section_items")
+            .insert({ section_key: draft.key, position, data: item.data })
+        : supabase.from("section_items").update({ position, data: item.data }).eq("id", item.id),
+    ),
+  );
+
+  const results = await Promise.all([
+    ...sectionWrites,
+    ...itemWrites,
+    ...(removedIds.length ? [supabase.from("section_items").delete().in("id", removedIds)] : []),
+  ]);
+
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+}
+
+/**
+ * Persist project card edits made from the homepage editor.
+ *
+ * Only the fields the Work grid shows are written here; long-form description,
+ * media and links stay on the dedicated project page.
+ */
+export async function saveProjectCards(
+  drafts: Array<{
+    id: string;
+    title: string;
+    role: string;
+    blurb: string;
+    cover_url: string | null;
+    is_published: boolean;
+  }>,
+  removedIds: string[],
+): Promise<void> {
+  const supabase = getSupabase();
+
+  const writes = drafts.map((draft, position) =>
+    supabase
+      .from("projects")
+      .update({
+        title: draft.title,
+        role: draft.role,
+        blurb: draft.blurb,
+        cover_url: draft.cover_url,
+        is_published: draft.is_published,
+        position,
+      })
+      .eq("id", draft.id),
+  );
+
+  const results = await Promise.all([
+    ...writes,
+    ...(removedIds.length ? [supabase.from("projects").delete().in("id", removedIds)] : []),
+  ]);
+
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+}
+
 export async function reorderSectionItems(orderedIds: string[]): Promise<void> {
   const supabase = getSupabase();
   const results = await Promise.all(

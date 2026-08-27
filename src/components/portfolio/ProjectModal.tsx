@@ -75,34 +75,42 @@ export function ProjectModal({
 
                     <Field label="My role">{project.role}</Field>
 
-                    <div className="mt-6">
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                        Project description
-                      </p>
-                      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-                        {project.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-6">
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                        Skills and deliverables
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {project.skills.map((s) => (
-                          <span
-                            key={s}
-                            className="rounded-md border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground"
-                          >
-                            {s}
-                          </span>
-                        ))}
+                    {/* Headings only appear when there's something under them,
+                        so a half-filled project doesn't render bare labels. */}
+                    {(project.description || project.blurb) && (
+                      <div className="mt-6">
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          Project description
+                        </p>
+                        <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+                          {project.description || project.blurb}
+                        </p>
                       </div>
-                    </div>
+                    )}
 
-                    <p className="mt-6 border-t border-dashed border-border pt-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Published {project.published}
-                    </p>
+                    {project.skills.length > 0 && (
+                      <div className="mt-6">
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          Skills and deliverables
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {project.skills.map((s) => (
+                            <span
+                              key={s}
+                              className="rounded-md border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {project.published && (
+                      <p className="mt-6 border-t border-dashed border-border pt-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Published {project.published}
+                      </p>
+                    )}
 
                     {project.link && (
                       <a

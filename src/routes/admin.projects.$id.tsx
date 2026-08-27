@@ -1,11 +1,30 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowLeft, Film, GripVertical, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   addMedia,
   deleteMedia,
   fetchProject,
+  reorderMedia,
   updateMedia,
   updateProject,
   uploadFile,
@@ -281,6 +300,24 @@ function MediaCard({
 }) {
   const [embedUrl, setEmbedUrl] = useState("");
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const next = arrayMove(
+      media,
+      media.findIndex((m) => m.id === active.id),
+      media.findIndex((m) => m.id === over.id),
+    );
+    setMedia(next);
+    reorderMedia(next.map((m) => m.id)).catch((e) =>
+      toast.error("Couldn't save the new order", { description: e.message }),
+    );
+  };
+
   const attach = async (src: string, kind: "image" | "video") => {
     try {
       const created = await addMedia(projectId, {
@@ -316,40 +353,35 @@ function MediaCard({
       </CardHeader>
       <CardContent className="space-y-4">
         {media.length > 0 && (
-          <ul className="space-y-3">
-            {media.map((m) => (
-              <li key={m.id} className="rounded-lg border border-border p-3">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                    {m.kind}
-                  </Badge>
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
-                    {m.src}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Remove media"
-                    onClick={() => remove(m.id)}
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-                <Input
-                  value={m.caption ?? ""}
-                  placeholder="Caption"
-                  onChange={(e) =>
-                    setMedia((list) =>
-                      list.map((x) => (x.id === m.id ? { ...x, caption: e.target.value } : x)),
-                    )
-                  }
-                  onBlur={(e) => updateMedia(m.id, { caption: e.target.value }).catch(() => {})}
-                  className="mt-2 h-8 text-xs"
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="text-xs text-muted-foreground">
+              These appear top to bottom in the modal — drag to reorder.
+            </p>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+              onDragEnd={onDragEnd}
+            >
+              <SortableContext
+                items={media.map((m) => m.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul className="space-y-3">
+                  {media.map((m) => (
+                    <MediaItem
+                      key={m.id}
+                      media={m}
+                      onRemove={() => remove(m.id)}
+                      onCaption={(caption) =>
+                        setMedia((list) => list.map((x) => (x.id === m.id ? { ...x, caption } : x)))
+                      }
+                    />
+                  ))}
+                </ul>
+              </SortableContext>
+            </DndContext>
+          </>
         )}
 
         <UploadButton
@@ -388,6 +420,79 @@ function MediaCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function MediaItem({
+  media,
+  onRemove,
+  onCaption,
+}: {
+  media: MediaRow;
+  onRemove: () => void;
+  onCaption: (caption: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: media.id,
+  });
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`rounded-lg border border-border p-3 ${isDragging ? "relative z-10 bg-card shadow-lg" : ""}`}
+    >
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label="Reorder media"
+          className="cursor-grab touch-none text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+
+        <div className="h-10 w-14 shrink-0 overflow-hidden rounded border border-border bg-secondary">
+          {media.kind === "video" ? (
+            <div className="grid h-full w-full place-items-center">
+              <Film className="h-3.5 w-3.5 text-muted-foreground" />
+            </div>
+          ) : (
+            <ProjectImage
+              src={media.src}
+              alt={media.caption ?? ""}
+              className="h-full w-full object-cover object-top"
+            />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <Badge variant="outline" className="font-mono text-[10px] uppercase">
+            {media.kind}
+          </Badge>
+          <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{media.src}</p>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Remove media"
+          onClick={onRemove}
+          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+
+      <Input
+        value={media.caption ?? ""}
+        placeholder="Caption"
+        onChange={(e) => onCaption(e.target.value)}
+        onBlur={(e) => updateMedia(media.id, { caption: e.target.value }).catch(() => {})}
+        className="mt-2 h-8 text-xs"
+      />
+    </li>
   );
 }
 

@@ -160,6 +160,16 @@ export async function reorderProjects(orderedIds: string[]): Promise<void> {
   if (failed?.error) throw failed.error;
 }
 
+/** Every media row across all projects, for the editor's preview. */
+export async function fetchAllMedia(): Promise<MediaRow[]> {
+  const { data, error } = await getSupabase()
+    .from("project_media")
+    .select("*")
+    .order("position", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as MediaRow[];
+}
+
 export async function addMedia(
   projectId: string,
   media: Omit<MediaRow, "id" | "project_id">,
@@ -176,6 +186,18 @@ export async function addMedia(
 export async function updateMedia(id: string, patch: Partial<MediaRow>): Promise<void> {
   const { error } = await getSupabase().from("project_media").update(patch).eq("id", id);
   if (error) throw error;
+}
+
+/** Persist the order media appears in inside the project modal. */
+export async function reorderMedia(orderedIds: string[]): Promise<void> {
+  const supabase = getSupabase();
+  const results = await Promise.all(
+    orderedIds.map((id, position) =>
+      supabase.from("project_media").update({ position }).eq("id", id),
+    ),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
 }
 
 export async function deleteMedia(id: string): Promise<void> {
