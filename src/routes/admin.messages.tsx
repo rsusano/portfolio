@@ -29,6 +29,7 @@ import {
   type NoteRow,
 } from "@/lib/messages-api";
 import { useMessages } from "@/hooks/use-messages";
+import { markLeadSeen } from "@/hooks/use-reply-alerts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,6 +95,7 @@ function Messages() {
 
     setSelectedId(linked.id);
     setFilter("all");
+    markLeadSeen(linked.email);
     if (!linked.is_read) void patch(linked, { is_read: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedId, rows]);
@@ -131,9 +133,11 @@ function Messages() {
     }
   };
 
-  // Opening a message counts as reading it.
+  // Opening a message counts as reading it, including any emailed replies
+  // from that person that the bell was flagging.
   const open = (row: MessageRow) => {
     setSelectedId(row.id);
+    markLeadSeen(row.email);
     if (!row.is_read) void patch(row, { is_read: true });
   };
 
@@ -275,8 +279,13 @@ function MessageDetail({
         if (!accessToken) return;
 
         const result = await fetchInbound({ data: { accessToken, email: row.email } });
-        if (result.ok) setInbound(result.emails);
-        else console.warn("[inbound]", result.error);
+        if (result.ok) {
+          setInbound(result.emails);
+          // You're looking right at it, so it shouldn't also ring the bell.
+          markLeadSeen(row.email);
+        } else {
+          console.warn("[inbound]", result.error);
+        }
       } finally {
         inflight.current = false;
         if (!silent) setLoadingInbound(false);

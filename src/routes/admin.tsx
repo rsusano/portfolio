@@ -1,9 +1,19 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Bell, ExternalLink, FolderGit2, Loader2, LogOut, Mail, Settings } from "lucide-react";
+import {
+  Bell,
+  ExternalLink,
+  FolderGit2,
+  Loader2,
+  LogOut,
+  Mail,
+  Reply,
+  Settings,
+} from "lucide-react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useMessages } from "@/hooks/use-messages";
+import { useReplyAlerts, type ReplyAlert } from "@/hooks/use-reply-alerts";
 import type { MessageRow } from "@/lib/messages-api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,6 +71,8 @@ function TopBar({ email }: { email: string }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { rows } = useMessages("bell");
   const unread = rows.filter((r) => !r.is_read);
+  const replies = useReplyAlerts(rows);
+  const total = unread.length + replies.length;
 
   const items = [
     { to: "/admin", label: "Projects", Icon: FolderGit2, exact: true },
@@ -82,7 +94,7 @@ function TopBar({ email }: { email: string }) {
         <div className="flex-1" />
 
         <span className="hidden text-xs text-muted-foreground sm:block">{email}</span>
-        <NotificationBell unread={unread} />
+        <NotificationBell unread={unread} replies={replies} />
         <Button variant="ghost" size="sm" asChild>
           <a href="/" target="_blank" rel="noreferrer">
             View site
@@ -113,9 +125,9 @@ function TopBar({ email }: { email: string }) {
             >
               <item.Icon className="h-4 w-4" />
               {item.label}
-              {item.to === "/admin/messages" && unread.length > 0 && (
+              {item.to === "/admin/messages" && total > 0 && (
                 <span className="rounded-full bg-foreground px-1.5 text-[10px] font-semibold leading-4 text-background">
-                  {unread.length}
+                  {total}
                 </span>
               )}
               {active && (
@@ -129,8 +141,9 @@ function TopBar({ email }: { email: string }) {
   );
 }
 
-function NotificationBell({ unread }: { unread: MessageRow[] }) {
+function NotificationBell({ unread, replies }: { unread: MessageRow[]; replies: ReplyAlert[] }) {
   const [open, setOpen] = useState(false);
+  const total = unread.length + replies.length;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -138,15 +151,13 @@ function NotificationBell({ unread }: { unread: MessageRow[] }) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={
-            unread.length > 0 ? `Notifications, ${unread.length} unread` : "Notifications"
-          }
+          aria-label={total > 0 ? `Notifications, ${total} unread` : "Notifications"}
           className="relative"
         >
           <Bell />
-          {unread.length > 0 && (
+          {total > 0 && (
             <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-semibold leading-4 text-white">
-              {unread.length > 9 ? "9+" : unread.length}
+              {total > 9 ? "9+" : total}
             </span>
           )}
         </Button>
@@ -156,16 +167,40 @@ function NotificationBell({ unread }: { unread: MessageRow[] }) {
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <span className="text-sm font-medium">Notifications</span>
           <span className="text-xs text-muted-foreground">
-            {unread.length === 0 ? "All caught up" : `${unread.length} unread`}
+            {total === 0 ? "All caught up" : `${total} unread`}
           </span>
         </div>
 
-        {unread.length === 0 ? (
+        {total === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-            New enquiries appear here the moment they arrive.
+            New enquiries and client replies appear here the moment they arrive.
           </p>
         ) : (
           <ul className="max-h-80 divide-y divide-border overflow-y-auto">
+            {replies.slice(0, 6).map((reply) => (
+              <li key={`${reply.email}-${reply.date}`}>
+                <Link
+                  to="/admin/messages"
+                  search={{ id: reply.messageId }}
+                  onClick={() => setOpen(false)}
+                  className="block px-4 py-3 transition-colors hover:bg-secondary"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium">
+                      <Reply className="mr-1 inline h-3 w-3 text-sky-400" />
+                      {reply.name}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {new Date(reply.date).toLocaleTimeString([], { timeStyle: "short" })}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    Replied · {reply.subject}
+                  </p>
+                </Link>
+              </li>
+            ))}
+
             {unread.slice(0, 8).map((row) => (
               <li key={row.id}>
                 <Link

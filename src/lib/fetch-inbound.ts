@@ -16,6 +16,8 @@ export type FetchInboundResult =
 
 const MAX_EMAILS = 20;
 const LOOKBACK_DAYS = 180;
+const SUMMARY_DAYS = 30;
+const SUMMARY_SCAN = 300;
 
 /**
  * Reads replies from a single client out of your Gmail over IMAP.
@@ -107,6 +109,70 @@ export const fetchInbound = createServerFn({ method: "POST" })
           ? "Gmail rejected the login. Make sure IMAP is enabled in Gmail settings."
           : `Couldn't read inbox: ${message}`,
       };
+    }
+  });
+
+export type InboundSummary = { email: string; date: string; subject: string };
+
+/**
+ * A lightweight sweep of the inbox for replies from any known lead.
+ *
+ * Only envelopes are fetched, never message bodies, so this stays cheap
+ * enough to run on a timer while the dashboard is open. It powers the
+ * notification bell; the full thread is loaded separately per lead.
+ */
+export const fetchInboundSummary = createServerFn({ method: "POST" })
+  .validator((data: { accessToken: string; emails: string[] }) => data)
+  .handler(async ({ data }): Promise<{ ok: true; replies: InboundSummary[] } | { ok: false }> => {
+    const user = process.env.GMAIL_USER?.trim();
+    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+    if (!user || !pass || pass === "PASTE_YOUR_APP_PASSWORD_HERE") return { ok: false };
+
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+    const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+    if (!supabaseUrl || !supabaseKey) return { ok: false };
+
+    const { data: auth } = await createClient(supabaseUrl, supabaseKey).auth.getUser(
+      data.accessToken,
+    );
+    if (!auth?.user) return { ok: false };
+
+    const wanted = new Set(data.emails.map((e) => e.trim().toLowerCase()).filter(Boolean));
+    if (wanted.size === 0) return { ok: true, replies: [] };
+
+    try {
+      const client = await getConnection(user, pass);
+      const lock = await client.getMailboxLock("INBOX");
+
+      try {
+        const since = new Date(Date.now() - SUMMARY_DAYS * 24 * 60 * 60 * 1000);
+        const uids = await client.search({ since }, { uid: true });
+        if (!uids || uids.length === 0) return { ok: true, replies: [] };
+
+        const replies: InboundSummary[] = [];
+
+        for await (const message of client.fetch(
+          { uid: uids.slice(-SUMMARY_SCAN).join(",") },
+          { uid: true, envelope: true },
+        )) {
+          const from = message.envelope?.from?.[0]?.address?.toLowerCase();
+          if (!from || !wanted.has(from)) continue;
+
+          replies.push({
+            email: from,
+            date: (message.envelope?.date ?? new Date()).toISOString(),
+            subject: message.envelope?.subject ?? "(no subject)",
+          });
+        }
+
+        return { ok: true, replies };
+      } finally {
+        lock.release();
+      }
+    } catch (err) {
+      await closeConnection();
+      console.warn("[inbound] summary failed:", (err as Error)?.message ?? err);
+      return { ok: false };
     }
   });
 
