@@ -41,6 +41,7 @@ import {
   type SectionItemRow,
 } from "@/lib/content-api";
 import { uploadFile } from "@/lib/projects-api";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -60,6 +61,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -79,6 +81,7 @@ type CertFormData = {
   title: string;
   provider: string;
   issueDate: string;
+  published: boolean;
   credentialUrl: string;
   fileUrl: string;
   description: string;
@@ -88,6 +91,7 @@ const BLANK_FORM: CertFormData = {
   title: "",
   provider: "",
   issueDate: "",
+  published: true,
   credentialUrl: "",
   fileUrl: "",
   description: "",
@@ -157,17 +161,33 @@ function AdminCertifications() {
   };
 
   const openEdit = (row: SectionItemRow) => {
+    const rawPublished = row.data.published;
+    const isPub = rawPublished === undefined || rawPublished === true || rawPublished === "true" || rawPublished === "1";
     setEditingItem({
       id: row.id,
       data: {
         title: (row.data.title as string) || "",
         provider: (row.data.provider as string) || "",
         issueDate: (row.data.issueDate as string) || "",
+        published: isPub,
         credentialUrl: (row.data.credentialUrl as string) || "",
         fileUrl: (row.data.fileUrl as string) || "",
         description: (row.data.description as string) || "",
       },
     });
+  };
+
+  const togglePublished = async (row: SectionItemRow, next: boolean) => {
+    const nextData = { ...row.data, published: next ? "true" : "false" };
+    setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, data: nextData } : r)));
+    try {
+      await updateSectionItem(row.id, nextData);
+      const title = (row.data.title as string) || "Certification";
+      toast.success(next ? `“${title}” is live` : `“${title}” moved to draft`);
+    } catch (e) {
+      setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
+      toast.error("Couldn't update status", { description: (e as Error).message });
+    }
   };
 
   const saveForm = async () => {
@@ -262,6 +282,7 @@ function AdminCertifications() {
                     <TableHead>Certification</TableHead>
                     <TableHead className="hidden md:table-cell">Provider</TableHead>
                     <TableHead className="hidden sm:table-cell">Issued</TableHead>
+                    <TableHead className="w-[110px]">Status</TableHead>
                     <TableHead className="w-16 text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -272,6 +293,7 @@ function AdminCertifications() {
                         key={row.id}
                         row={row}
                         onEdit={() => openEdit(row)}
+                        onToggle={(next) => togglePublished(row, next)}
                         onRemove={() => remove(row)}
                       />
                     ))}
@@ -421,10 +443,12 @@ function AdminCertifications() {
 function CertificationRow({
   row,
   onEdit,
+  onToggle,
   onRemove,
 }: {
   row: SectionItemRow;
   onEdit: () => void;
+  onToggle: (next: boolean) => void;
   onRemove: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -436,6 +460,9 @@ function CertificationRow({
   const issueDate = (row.data.issueDate as string) || "—";
   const fileUrl = (row.data.fileUrl as string) || "";
   const credentialUrl = (row.data.credentialUrl as string) || "";
+  const rawPublished = row.data.published;
+  const isPublished =
+    rawPublished === undefined || rawPublished === true || rawPublished === "true" || rawPublished === "1";
 
   const isImage = fileUrl && /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(fileUrl);
   const isPdf = fileUrl && /\.pdf$/i.test(fileUrl);
@@ -524,6 +551,19 @@ function CertificationRow({
 
       <TableCell className="hidden sm:table-cell text-sm font-mono text-muted-foreground">
         {issueDate}
+      </TableCell>
+
+      <TableCell>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={isPublished}
+            onCheckedChange={onToggle}
+            aria-label={isPublished ? "Unpublish" : "Publish"}
+          />
+          <Badge variant={isPublished ? "secondary" : "outline"}>
+            {isPublished ? "Live" : "Draft"}
+          </Badge>
+        </div>
       </TableCell>
 
       <TableCell className="text-right">
