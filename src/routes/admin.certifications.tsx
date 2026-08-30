@@ -82,6 +82,7 @@ type CertFormData = {
   provider: string;
   issueDate: string;
   published: boolean;
+  showCoverImage: boolean;
   credentialUrl: string;
   fileUrl: string;
   description: string;
@@ -92,6 +93,7 @@ const BLANK_FORM: CertFormData = {
   provider: "",
   issueDate: "",
   published: true,
+  showCoverImage: true,
   credentialUrl: "",
   fileUrl: "",
   description: "",
@@ -162,7 +164,18 @@ function AdminCertifications() {
 
   const openEdit = (row: SectionItemRow) => {
     const rawPublished = row.data.published;
-    const isPub = rawPublished === undefined || rawPublished === true || rawPublished === "true" || rawPublished === "1";
+    const isPub =
+      rawPublished === undefined ||
+      rawPublished === true ||
+      rawPublished === "true" ||
+      rawPublished === "1";
+    const rawCover = row.data.showCoverImage;
+    const isCover =
+      rawCover === undefined ||
+      rawCover === true ||
+      rawCover === "true" ||
+      rawCover === "1";
+
     setEditingItem({
       id: row.id,
       data: {
@@ -170,6 +183,7 @@ function AdminCertifications() {
         provider: (row.data.provider as string) || "",
         issueDate: (row.data.issueDate as string) || "",
         published: isPub,
+        showCoverImage: isCover,
         credentialUrl: (row.data.credentialUrl as string) || "",
         fileUrl: (row.data.fileUrl as string) || "",
         description: (row.data.description as string) || "",
@@ -389,6 +403,50 @@ function AdminCertifications() {
                     setEditingItem({
                       ...editingItem,
                       data: { ...editingItem.data, fileUrl },
+                    })
+                  }
+                />
+              </div>
+
+              {/* Show cover image toggle */}
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+                <div className="space-y-0.5">
+                  <Label htmlFor="cert-cover-toggle" className="text-xs font-medium cursor-pointer">
+                    Show cover image banner
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    Display the uploaded certificate image as a full cover banner on the card.
+                  </p>
+                </div>
+                <Switch
+                  id="cert-cover-toggle"
+                  checked={editingItem.data.showCoverImage}
+                  onCheckedChange={(checked) =>
+                    setEditingItem({
+                      ...editingItem,
+                      data: { ...editingItem.data, showCoverImage: checked },
+                    })
+                  }
+                />
+              </div>
+
+              {/* Published status toggle */}
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+                <div className="space-y-0.5">
+                  <Label htmlFor="cert-pub-toggle" className="text-xs font-medium cursor-pointer">
+                    Status (Live / Draft)
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    Publish this certification to your live portfolio website.
+                  </p>
+                </div>
+                <Switch
+                  id="cert-pub-toggle"
+                  checked={editingItem.data.published}
+                  onCheckedChange={(checked) =>
+                    setEditingItem({
+                      ...editingItem,
+                      data: { ...editingItem.data, published: checked },
                     })
                   }
                 />

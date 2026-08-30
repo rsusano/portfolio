@@ -37,6 +37,7 @@ function CertificationCard({
   index: number;
 }) {
   const [showDesc, setShowDesc] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   const title = itemText(item, "title");
   const provider = itemText(item, "provider");
@@ -45,8 +46,27 @@ function CertificationCard({
   const credentialUrl = normalizeExternalUrl(itemText(item, "credentialUrl"));
   const fileUrl = itemText(item, "fileUrl");
 
-  const isImageFile = fileUrl && /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(fileUrl);
-  const isPdfFile = fileUrl && /\.pdf$/i.test(fileUrl);
+  const rawShowCover = item.showCoverImage;
+  const showCover =
+    rawShowCover === undefined ||
+    rawShowCover === true ||
+    rawShowCover === "true" ||
+    rawShowCover === "1";
+
+  const isPdfFile = Boolean(fileUrl && /\.pdf(\?.*)?$/i.test(fileUrl));
+  const isImageFile = Boolean(
+    fileUrl &&
+      !isPdfFile &&
+      !imageFailed &&
+      (/\.(jpg|jpeg|png|webp|svg|gif|avif)(\?.*)?$/i.test(fileUrl) ||
+        fileUrl.includes("storage") ||
+        fileUrl.includes("portfolio") ||
+        fileUrl.startsWith("data:image/") ||
+        fileUrl.startsWith("blob:") ||
+        fileUrl.startsWith("http")),
+  );
+
+  const renderCover = Boolean(showCover && isImageFile);
 
   return (
     <motion.div
@@ -56,12 +76,13 @@ function CertificationCard({
       transition={{ delay: index * 0.05 }}
       className="group overflow-hidden rounded-2xl border border-border bg-card/40 backdrop-blur-sm transition-all hover:border-lime/40 hover:bg-card/60"
     >
-      {/* Big Cover Image Preview when image is uploaded */}
-      {isImageFile && (
+      {/* Big Cover Image Preview when enabled and image is uploaded */}
+      {renderCover && (
         <div className="relative w-full overflow-hidden border-b border-border/80 bg-background/50 p-2 sm:p-4">
           <img
             src={fileUrl}
             alt={title || "Certificate"}
+            onError={() => setImageFailed(true)}
             className="mx-auto max-h-[500px] w-full rounded-lg object-contain transition-transform duration-500 group-hover:scale-[1.01]"
           />
         </div>
@@ -69,15 +90,24 @@ function CertificationCard({
 
       <div className="p-5 md:p-6">
         <div className="flex items-start gap-4 md:gap-5">
-          {/* Certificate document/badge icon or thumbnail (shown when not large cover image or for PDF) */}
-          {!isImageFile && (
+          {/* Certificate document/badge icon or thumbnail (shown when top cover banner is not active) */}
+          {!renderCover && (
             <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-secondary/80 shadow-inner md:h-16 md:w-16">
-              <div className="flex flex-col items-center justify-center text-lime">
-                <Award className="h-7 w-7 transition-transform group-hover:scale-110" />
-                <span className="mt-0.5 font-mono text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
-                  {isPdfFile ? "PDF" : "CERT"}
-                </span>
-              </div>
+              {isImageFile ? (
+                <img
+                  src={fileUrl}
+                  alt={title || "Certificate"}
+                  onError={() => setImageFailed(true)}
+                  className="h-full w-full object-cover object-top transition-transform group-hover:scale-105"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-lime">
+                  <Award className="h-7 w-7 transition-transform group-hover:scale-110" />
+                  <span className="mt-0.5 font-mono text-[8px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    {isPdfFile ? "PDF" : "CERT"}
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
