@@ -24,6 +24,8 @@ export type MediaRow = {
   kind: "image" | "video";
   src: string;
   caption: string | null;
+  headline?: string | null;
+  description?: string | null;
   poster: string | null;
   position: number;
 };
@@ -51,6 +53,8 @@ export function toProject(row: ProjectRow, media: MediaRow[]): Project {
             kind: m.kind,
             src: m.src,
             caption: m.caption ?? undefined,
+            headline: m.headline ?? undefined,
+            description: m.description ?? undefined,
             ...(m.kind === "video" ? { poster: m.poster ?? undefined } : {}),
           }) as ProjectMedia,
       ),

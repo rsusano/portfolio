@@ -1,6 +1,19 @@
 export type ProjectMedia =
-  | { kind: "image"; src: string; caption?: string }
-  | { kind: "video"; src: string; caption?: string; poster?: string };
+  | {
+      kind: "image";
+      src: string;
+      caption?: string;
+      headline?: string;
+      description?: string;
+    }
+  | {
+      kind: "video";
+      src: string;
+      caption?: string;
+      headline?: string;
+      description?: string;
+      poster?: string;
+    };
 
 export type Project = {
   slug: string;

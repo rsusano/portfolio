@@ -14,7 +14,12 @@
 export type SectionKey =
   "hero" | "about" | "services" | "work" | "experience" | "reviews" | "stack" | "contact";
 
-export type FieldType = "text" | "textarea" | "richtext" | "list" | "number";
+export type FieldType = "text" | "textarea" | "richtext" | "list" | "number" | "select" | "boolean";
+
+export type SelectOption = {
+  label: string;
+  value: string;
+};
 
 export type Field = {
   key: string;
@@ -24,6 +29,8 @@ export type Field = {
   /** Bounds for number fields. */
   min?: number;
   max?: number;
+  /** Options for select fields. */
+  options?: SelectOption[];
 };
 
 export type Heading = {
@@ -221,8 +228,25 @@ export const SECTIONS: SectionDefinition[] = [
         max: 12,
         help: "How many projects show before the pagination arrows.",
       },
+      {
+        key: "modalTextSize",
+        label: "Modal text size",
+        type: "select",
+        options: [
+          { label: "Large (High readability)", value: "large" },
+          { label: "Normal (Comfortable)", value: "normal" },
+          { label: "Compact", value: "compact" },
+        ],
+        help: "Adjusts the font size of descriptions, roles, headlines and details inside the project pop-up.",
+      },
+      {
+        key: "hideVideoDownload",
+        label: "Hide video download option",
+        type: "boolean",
+        help: "Hides the download button in the video player controls to protect your work.",
+      },
     ],
-    settings: { cardsPerPage: "6" },
+    settings: { cardsPerPage: "6", modalTextSize: "large", hideVideoDownload: "true" },
     itemLabel: null,
     itemFields: [],
     items: [],

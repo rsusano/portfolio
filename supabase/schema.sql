@@ -27,15 +27,21 @@ create table if not exists public.projects (
 );
 
 create table if not exists public.project_media (
-  id         uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects (id) on delete cascade,
-  kind       text not null default 'image' check (kind in ('image', 'video')),
-  src        text not null,
-  caption    text,
-  poster     text,
-  position   integer not null default 0,
-  created_at timestamptz not null default now()
+  id          uuid primary key default gen_random_uuid(),
+  project_id  uuid not null references public.projects (id) on delete cascade,
+  kind        text not null default 'image' check (kind in ('image', 'video')),
+  src         text not null,
+  caption     text,
+  headline    text,
+  description text,
+  poster      text,
+  position    integer not null default 0,
+  created_at  timestamptz not null default now()
 );
+
+alter table public.project_media
+  add column if not exists headline text,
+  add column if not exists description text;
 
 -- Contact form submissions. Anonymous visitors may insert but never read.
 create table if not exists public.messages (

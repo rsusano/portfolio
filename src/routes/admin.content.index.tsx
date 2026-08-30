@@ -49,6 +49,7 @@ import {
   fetchAllProjects,
   reorderMedia,
   toProject,
+  updateMedia,
   uploadFile,
   type MediaRow,
   type ProjectRow,
@@ -849,6 +850,13 @@ function MediaManager({
     }
   };
 
+  const updateItem = (id: string, patch: Partial<MediaRow>) => {
+    onChange(allMedia.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+    updateMedia(id, patch).catch((e) => {
+      toast.error("Couldn't update media details", { description: (e as Error).message });
+    });
+  };
+
   const remove = async (row: MediaRow) => {
     const snapshot = allMedia;
     onChange(allMedia.filter((r) => r.id !== row.id));
@@ -887,9 +895,14 @@ function MediaManager({
           }}
         >
           <SortableContext items={media.map((m) => m.id)} strategy={verticalListSortingStrategy}>
-            <ul className="space-y-1">
+            <ul className="space-y-2">
               {media.map((row) => (
-                <GalleryRow key={row.id} media={row} onRemove={() => remove(row)} />
+                <GalleryRow
+                  key={row.id}
+                  media={row}
+                  onRemove={() => remove(row)}
+                  onUpdate={(patch) => updateItem(row.id, patch)}
+                />
               ))}
             </ul>
           </SortableContext>
@@ -929,7 +942,15 @@ function MediaManager({
   );
 }
 
-function GalleryRow({ media, onRemove }: { media: MediaRow; onRemove: () => void }) {
+function GalleryRow({
+  media,
+  onRemove,
+  onUpdate,
+}: {
+  media: MediaRow;
+  onRemove: () => void;
+  onUpdate: (patch: Partial<MediaRow>) => void;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: media.id,
   });
@@ -938,42 +959,64 @@ function GalleryRow({ media, onRemove }: { media: MediaRow; onRemove: () => void
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`group flex items-center gap-2 rounded border border-border p-1 ${
+      className={`group space-y-2 rounded border border-border bg-card/60 p-2 ${
         isDragging ? "relative z-10 bg-card shadow-lg" : ""
       }`}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        aria-label="Reorder"
-        className="cursor-grab touch-none text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
-      >
-        <GripVertical className="h-3.5 w-3.5" />
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label="Reorder"
+          className="cursor-grab touch-none text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing"
+        >
+          <GripVertical className="h-3.5 w-3.5" />
+        </button>
 
-      <div className="h-8 w-11 shrink-0 overflow-hidden rounded bg-secondary">
-        {media.kind === "video" ? (
-          <div className="grid h-full w-full place-items-center">
-            <Film className="h-3 w-3 text-muted-foreground" />
-          </div>
-        ) : (
-          <ProjectImage src={media.src} alt="" className="h-full w-full object-cover object-top" />
-        )}
+        <div className="h-8 w-11 shrink-0 overflow-hidden rounded bg-secondary">
+          {media.kind === "video" ? (
+            <div className="grid h-full w-full place-items-center">
+              <Film className="h-3 w-3 text-muted-foreground" />
+            </div>
+          ) : (
+            <ProjectImage
+              src={media.src}
+              alt=""
+              className="h-full w-full object-cover object-top"
+            />
+          )}
+        </div>
+
+        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground">
+          {media.kind === "video" ? "Video" : "Image"}
+        </span>
+
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label="Remove"
+          className="text-muted-foreground transition-colors hover:text-destructive"
+        >
+          <Trash2 className="h-3 w-3" />
+        </button>
       </div>
 
-      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground">
-        {media.kind === "video" ? "Video" : "Image"}
-      </span>
-
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label="Remove"
-        className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
-      >
-        <Trash2 className="h-3 w-3" />
-      </button>
+      <div className="space-y-1 pt-0.5">
+        <Input
+          value={media.headline ?? ""}
+          placeholder="Optional headline"
+          onChange={(e) => onUpdate({ headline: e.target.value })}
+          className="h-7 text-xs font-medium"
+        />
+        <Textarea
+          value={media.description ?? ""}
+          placeholder="Optional description / details"
+          rows={2}
+          onChange={(e) => onUpdate({ description: e.target.value })}
+          className="min-h-[44px] text-xs leading-relaxed"
+        />
+      </div>
     </li>
   );
 }
@@ -1157,6 +1200,40 @@ function FieldInput({
           onChange={(e) => onChange(e.target.value)}
         />
       </Labelled>
+    );
+  }
+
+  if (field.type === "select" && field.options) {
+    return (
+      <Labelled label={field.label} help={field.help}>
+        <select
+          value={stringValue || field.options[0]?.value || ""}
+          onChange={(e) => onChange(e.target.value)}
+          className="flex h-9 w-full rounded-md border border-border bg-card px-3 py-1 text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-lime text-foreground"
+        >
+          {field.options.map((opt) => (
+            <option key={opt.value} value={opt.value} className="bg-background text-foreground">
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </Labelled>
+    );
+  }
+
+  if (field.type === "boolean") {
+    const isChecked = stringValue === "true" || stringValue === "1";
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+        <div className="space-y-0.5">
+          <Label className="text-xs font-medium cursor-pointer">{field.label}</Label>
+          {field.help ? <p className="text-[11px] text-muted-foreground">{field.help}</p> : null}
+        </div>
+        <Switch
+          checked={isChecked}
+          onCheckedChange={(checked) => onChange(checked ? "true" : "false")}
+        />
+      </div>
     );
   }
 

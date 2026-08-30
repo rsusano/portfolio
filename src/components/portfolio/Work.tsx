@@ -14,6 +14,8 @@ export function Work() {
   const section = useSection("work");
   const { heading } = section;
   const pageSize = clampPageSize(text(section, "cardsPerPage"));
+  const modalTextSize = (text(section, "modalTextSize") || "large") as "compact" | "normal" | "large";
+  const hideVideoDownload = text(section, "hideVideoDownload") !== "false";
   const [page, setPage] = useState(0);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   // Rendered from the static list first so the section never flashes empty,
@@ -130,6 +132,8 @@ export function Work() {
       <ProjectModal
         projects={projects}
         index={openIndex}
+        textSize={modalTextSize}
+        hideVideoDownload={hideVideoDownload}
         onIndexChange={(i) => {
           setOpenIndex(i);
           setPage(Math.floor(i / pageSize));

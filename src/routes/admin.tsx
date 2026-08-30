@@ -86,7 +86,7 @@ function TopBar({ email }: { email: string }) {
   const total = unread.length + replies.length;
 
   const items = [
-    { to: "/admin", label: "Projects", Icon: FolderGit2, exact: true },
+    { to: "/admin", label: "Projects", Icon: FolderGit2, exact: false },
     { to: "/admin/content", label: "Homepage", Icon: LayoutTemplate, exact: false },
     { to: "/admin/messages", label: "Messages", Icon: Mail, exact: false },
     { to: "/admin/settings", label: "Settings", Icon: Settings, exact: false },
@@ -126,7 +126,14 @@ function TopBar({ email }: { email: string }) {
       {/* Underlined tabs, Vercel-style */}
       <nav className="mx-auto flex max-w-6xl gap-1 px-6">
         {items.map((item) => {
-          const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
+          let active = false;
+          if (item.to === "/admin") {
+            // Active on /admin and /admin/projects/*, but NOT on /admin/content, /admin/messages, /admin/settings
+            active = pathname === "/admin" || pathname.startsWith("/admin/projects");
+          } else {
+            active = pathname === item.to || pathname.startsWith(item.to + "/");
+          }
+
           return (
             <Link
               key={item.to}

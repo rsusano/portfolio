@@ -7,19 +7,62 @@ import type { Project, ProjectMedia } from "@/data/projects";
 
 const EMBED_HOSTS = /(youtube\.com|youtu\.be|loom\.com|vimeo\.com|player\.)/;
 
+export type ModalTextSize = "compact" | "normal" | "large";
+
 export function ProjectModal({
   projects,
   index,
+  textSize = "large",
+  hideVideoDownload = true,
   onIndexChange,
   onClose,
 }: {
   projects: Project[];
   index: number | null;
+  textSize?: ModalTextSize;
+  hideVideoDownload?: boolean;
   onIndexChange: (i: number) => void;
   onClose: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const project = index === null ? null : projects[index];
+
+  // Typography scale based on chosen size
+  const fontStyles = {
+    compact: {
+      tag: "text-[10px]",
+      title: "text-lg md:text-xl",
+      role: "text-[13px]",
+      sublabel: "text-[10px]",
+      desc: "text-[13px]",
+      skill: "text-[9px]",
+      btn: "text-[12px]",
+      headline: "text-sm",
+      mediaDesc: "text-[12px]",
+    },
+    normal: {
+      tag: "text-[11px]",
+      title: "text-xl md:text-2xl",
+      role: "text-[14px]",
+      sublabel: "text-[11px]",
+      desc: "text-[14px]",
+      skill: "text-[10px]",
+      btn: "text-[13px]",
+      headline: "text-base",
+      mediaDesc: "text-[14px]",
+    },
+    large: {
+      tag: "text-[12px]",
+      title: "text-2xl md:text-3xl",
+      role: "text-[16px] font-medium",
+      sublabel: "text-[12px]",
+      desc: "text-[15px] md:text-[16px]",
+      skill: "text-[11px]",
+      btn: "text-[14px]",
+      headline: "text-lg md:text-xl",
+      mediaDesc: "text-[15px]",
+    },
+  }[textSize];
 
   // Reset scroll position whenever a different project is loaded into the modal.
   useEffect(() => {
@@ -43,10 +86,10 @@ export function ProjectModal({
             <>
               <div className="relative flex shrink-0 items-start gap-4 border-b border-border bg-card/40 px-5 py-4 backdrop-blur-md md:px-8">
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-lime">
+                  <p className={`font-mono uppercase tracking-widest text-lime ${fontStyles.tag}`}>
                     {"{% project %}"}
                   </p>
-                  <DialogPrimitive.Title className="mt-1 truncate text-lg font-medium leading-tight md:text-2xl">
+                  <DialogPrimitive.Title className={`mt-1 truncate font-medium leading-tight ${fontStyles.title}`}>
                     {project.title}
                   </DialogPrimitive.Title>
                 </div>
@@ -67,22 +110,24 @@ export function ProjectModal({
                 <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lime/10 blur-3xl" />
                 <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-signal/5 blur-3xl" />
 
-                <div className="relative grid gap-8 px-5 py-6 md:px-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10">
+                <div className="relative grid gap-8 px-5 py-6 md:px-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
                   <aside className="lg:sticky lg:top-0 lg:self-start">
                     <DialogPrimitive.Description className="sr-only">
                       {project.blurb}
                     </DialogPrimitive.Description>
 
-                    <Field label="My role">{project.role}</Field>
+                    <Field label="My role" labelClass={fontStyles.sublabel} valueClass={fontStyles.role}>
+                      {project.role}
+                    </Field>
 
                     {/* Headings only appear when there's something under them,
                         so a half-filled project doesn't render bare labels. */}
                     {(project.description || project.blurb) && (
                       <div className="mt-6">
-                        <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <p className={`font-mono uppercase tracking-widest text-muted-foreground ${fontStyles.sublabel}`}>
                           Project description
                         </p>
-                        <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+                        <p className={`mt-2 leading-relaxed text-muted-foreground ${fontStyles.desc}`}>
                           {project.description || project.blurb}
                         </p>
                       </div>
@@ -90,14 +135,14 @@ export function ProjectModal({
 
                     {project.skills.length > 0 && (
                       <div className="mt-6">
-                        <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <p className={`font-mono uppercase tracking-widest text-muted-foreground ${fontStyles.sublabel}`}>
                           Skills and deliverables
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {project.skills.map((s) => (
                             <span
                               key={s}
-                              className="rounded-md border border-border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground"
+                              className={`rounded-md border border-border px-2.5 py-1 font-mono uppercase tracking-wider text-muted-foreground ${fontStyles.skill}`}
                             >
                               {s}
                             </span>
@@ -107,7 +152,7 @@ export function ProjectModal({
                     )}
 
                     {project.published && (
-                      <p className="mt-6 border-t border-dashed border-border pt-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                      <p className={`mt-6 border-t border-dashed border-border pt-4 font-mono uppercase tracking-widest text-muted-foreground ${fontStyles.sublabel}`}>
                         Published {project.published}
                       </p>
                     )}
@@ -117,22 +162,29 @@ export function ProjectModal({
                         href={project.link.url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="mt-4 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2 text-[13px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
+                        className={`mt-4 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-2 font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 ${fontStyles.btn}`}
                       >
                         {project.link.label}
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     )}
                     {project.link?.note && (
-                      <p className="mt-2 font-mono text-[10px] text-muted-foreground">
+                      <p className={`mt-2 font-mono text-muted-foreground ${fontStyles.sublabel}`}>
                         {project.link.note}
                       </p>
                     )}
                   </aside>
 
-                  <div className="space-y-6">
+                  <div className="space-y-8">
                     {project.media.map((m, i) => (
-                      <MediaBlock key={`${project.slug}-${i}`} media={m} alt={project.title} />
+                      <MediaBlock
+                        key={`${project.slug}-${i}`}
+                        media={m}
+                        alt={project.title}
+                        hideVideoDownload={hideVideoDownload}
+                        headlineClass={fontStyles.headline}
+                        descClass={fontStyles.mediaDesc}
+                      />
                     ))}
                   </div>
                 </div>
@@ -147,21 +199,43 @@ export function ProjectModal({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  labelClass = "text-[10px]",
+  valueClass = "text-[13px]",
+  children,
+}: {
+  label: string;
+  labelClass?: string;
+  valueClass?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+      <p className={`font-mono uppercase tracking-widest text-muted-foreground ${labelClass}`}>
         {label}
       </p>
-      <p className="mt-1 text-[13px] text-foreground">{children}</p>
+      <p className={`mt-1 text-foreground ${valueClass}`}>{children}</p>
     </div>
   );
 }
 
-function MediaBlock({ media, alt }: { media: ProjectMedia; alt: string }) {
+function MediaBlock({
+  media,
+  alt,
+  hideVideoDownload = true,
+  headlineClass = "text-base",
+  descClass = "text-[13px]",
+}: {
+  media: ProjectMedia;
+  alt: string;
+  hideVideoDownload?: boolean;
+  headlineClass?: string;
+  descClass?: string;
+}) {
   const [failed, setFailed] = useState(false);
 
-  const frame = "overflow-hidden rounded-xl border border-border bg-card";
+  const frame = "overflow-hidden rounded-xl border border-border bg-card shadow-md";
 
   let inner: React.ReactNode;
 
@@ -169,7 +243,7 @@ function MediaBlock({ media, alt }: { media: ProjectMedia; alt: string }) {
     inner = EMBED_HOSTS.test(media.src) ? (
       <iframe
         src={media.src}
-        title={media.caption ?? alt}
+        title={media.headline ?? media.caption ?? alt}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
         className="aspect-video w-full"
@@ -179,6 +253,8 @@ function MediaBlock({ media, alt }: { media: ProjectMedia; alt: string }) {
         src={media.src}
         poster={media.poster}
         controls
+        controlsList={hideVideoDownload ? "nodownload" : undefined}
+        onContextMenu={hideVideoDownload ? (e) => e.preventDefault() : undefined}
         playsInline
         preload="metadata"
         onError={() => setFailed(true)}
@@ -189,16 +265,32 @@ function MediaBlock({ media, alt }: { media: ProjectMedia; alt: string }) {
     inner = (
       <ProjectImage
         src={media.kind === "image" ? media.src : (media.poster ?? "")}
-        alt={media.caption ?? alt}
+        alt={media.headline ?? media.caption ?? alt}
         className="w-full object-cover"
       />
     );
   }
 
   return (
-    <figure>
+    <figure className="space-y-3">
+      {(media.headline || media.description) && (
+        <div className="space-y-1 pt-1">
+          {media.headline && (
+            <h4 className={`font-medium text-foreground tracking-tight ${headlineClass}`}>
+              {media.headline}
+            </h4>
+          )}
+          {media.description && (
+            <p className={`leading-relaxed text-muted-foreground ${descClass}`}>
+              {media.description}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className={frame}>{inner}</div>
-      {media.caption && (
+
+      {media.caption && !media.headline && !media.description && (
         <figcaption className="mt-2 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
           {media.caption}
         </figcaption>

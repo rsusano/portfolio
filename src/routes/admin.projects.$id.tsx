@@ -373,8 +373,10 @@ function MediaCard({
                       key={m.id}
                       media={m}
                       onRemove={() => remove(m.id)}
-                      onCaption={(caption) =>
-                        setMedia((list) => list.map((x) => (x.id === m.id ? { ...x, caption } : x)))
+                      onUpdate={(patch) =>
+                        setMedia((list) =>
+                          list.map((x) => (x.id === m.id ? { ...x, ...patch } : x)),
+                        )
                       }
                     />
                   ))}
@@ -426,11 +428,11 @@ function MediaCard({
 function MediaItem({
   media,
   onRemove,
-  onCaption,
+  onUpdate,
 }: {
   media: MediaRow;
   onRemove: () => void;
-  onCaption: (caption: string) => void;
+  onUpdate: (patch: Partial<MediaRow>) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: media.id,
@@ -440,7 +442,9 @@ function MediaItem({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`rounded-lg border border-border p-3 ${isDragging ? "relative z-10 bg-card shadow-lg" : ""}`}
+      className={`space-y-2.5 rounded-lg border border-border p-3 ${
+        isDragging ? "relative z-10 bg-card shadow-lg" : ""
+      }`}
     >
       <div className="flex items-center gap-2">
         <button
@@ -461,7 +465,7 @@ function MediaItem({
           ) : (
             <ProjectImage
               src={media.src}
-              alt={media.caption ?? ""}
+              alt={media.headline ?? media.caption ?? ""}
               className="h-full w-full object-cover object-top"
             />
           )}
@@ -485,13 +489,29 @@ function MediaItem({
         </Button>
       </div>
 
-      <Input
-        value={media.caption ?? ""}
-        placeholder="Caption"
-        onChange={(e) => onCaption(e.target.value)}
-        onBlur={(e) => updateMedia(media.id, { caption: e.target.value }).catch(() => {})}
-        className="mt-2 h-8 text-xs"
-      />
+      <div className="space-y-2 border-t border-border/50 pt-2">
+        <div className="space-y-1">
+          <Label className="text-[11px] text-muted-foreground">Headline (optional)</Label>
+          <Input
+            value={media.headline ?? ""}
+            placeholder="e.g. Interactive Bundle Builder"
+            onChange={(e) => onUpdate({ headline: e.target.value })}
+            onBlur={(e) => updateMedia(media.id, { headline: e.target.value }).catch(() => {})}
+            className="h-8 text-xs font-medium"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-[11px] text-muted-foreground">Description (optional)</Label>
+          <Textarea
+            value={media.description ?? ""}
+            placeholder="Describe what is demonstrated in this video or screenshot..."
+            rows={2}
+            onChange={(e) => onUpdate({ description: e.target.value })}
+            onBlur={(e) => updateMedia(media.id, { description: e.target.value }).catch(() => {})}
+            className="min-h-[52px] text-xs leading-relaxed"
+          />
+        </div>
+      </div>
     </li>
   );
 }
