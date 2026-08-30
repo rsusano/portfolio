@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionHeader } from "./About";
@@ -11,6 +11,7 @@ import { text, usePreviewProjects, useSection } from "@/hooks/use-site-content";
 const DEFAULT_PAGE_SIZE = 6;
 
 export function Work() {
+  const sectionRef = useRef<HTMLElement>(null);
   const section = useSection("work");
   const { heading } = section;
   const pageSize = clampPageSize(text(section, "cardsPerPage"));
@@ -51,8 +52,21 @@ export function Work() {
   const start = currentPage * pageSize;
   const visible = projects.slice(start, start + pageSize);
 
+  const scrollToWork = () => {
+    if (sectionRef.current) {
+      const navOffset = 70;
+      const targetY = sectionRef.current.getBoundingClientRect().top + window.pageYOffset - navOffset;
+      window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+    }
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    scrollToWork();
+  };
+
   return (
-    <section id="work" className="relative py-14">
+    <section ref={sectionRef} id="work" className="relative py-14">
       <SectionHeader {...heading!} />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -97,7 +111,7 @@ export function Work() {
           <PageArrow
             label="Previous page"
             disabled={currentPage === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            onClick={() => handlePageChange(Math.max(0, currentPage - 1))}
           >
             <ChevronLeft className="h-4 w-4" />
           </PageArrow>
@@ -106,7 +120,7 @@ export function Work() {
             <button
               key={k}
               type="button"
-              onClick={() => setPage(k)}
+              onClick={() => handlePageChange(k)}
               aria-label={`Go to page ${k + 1}`}
               aria-current={k === currentPage ? "page" : undefined}
               className={`grid h-9 w-9 place-items-center rounded-full border font-mono text-[12px] transition-all ${
@@ -122,7 +136,7 @@ export function Work() {
           <PageArrow
             label="Next page"
             disabled={currentPage === pageCount - 1}
-            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+            onClick={() => handlePageChange(Math.min(pageCount - 1, currentPage + 1))}
           >
             <ChevronRight className="h-4 w-4" />
           </PageArrow>
