@@ -12,9 +12,25 @@
  */
 
 export type SectionKey =
-  "hero" | "about" | "services" | "work" | "experience" | "reviews" | "stack" | "contact";
+  | "hero"
+  | "about"
+  | "services"
+  | "work"
+  | "certifications"
+  | "experience"
+  | "reviews"
+  | "stack"
+  | "contact";
 
-export type FieldType = "text" | "textarea" | "richtext" | "list" | "number" | "select" | "boolean";
+export type FieldType =
+  | "text"
+  | "textarea"
+  | "richtext"
+  | "list"
+  | "number"
+  | "select"
+  | "boolean"
+  | "file";
 
 export type SelectOption = {
   label: string;
@@ -31,6 +47,8 @@ export type Field = {
   max?: number;
   /** Options for select fields. */
   options?: SelectOption[];
+  /** File accept pattern for file fields (e.g. "image/*,application/pdf"). */
+  accept?: string;
 };
 
 export type Heading = {
@@ -253,12 +271,54 @@ export const SECTIONS: SectionDefinition[] = [
   },
 
   {
-    key: "experience",
-    label: "Experience",
-    description: "Your work history timeline.",
+    key: "certifications",
+    label: "Certifications",
+    description: "Your verified credentials, licenses and certificates.",
     position: 4,
     heading: {
       num: "05",
+      tag: "certifications",
+      title: "Certifications &",
+      italic: "verified credentials.",
+    },
+    settingsFields: [],
+    settings: {},
+    itemLabel: "Certification",
+    itemFields: [
+      { key: "title", label: "Certification title", type: "text" },
+      { key: "provider", label: "Provider / Issuer", type: "text", help: "e.g. freeCodeCamp, Shopify Partner Academy, Meta" },
+      { key: "issueDate", label: "Issued date", type: "text", help: "e.g. August 2026, 2025" },
+      { key: "credentialUrl", label: "Credential verification link", type: "text", help: "Optional online verification or certificate link" },
+      { key: "fileUrl", label: "Certificate document (Image / PDF)", type: "file", accept: "image/*,application/pdf", help: "Upload certificate image or PDF" },
+      { key: "description", label: "Description", type: "textarea", help: "Details about topics covered and skills demonstrated" },
+    ],
+    items: [
+      {
+        title: "JavaScript Developer Certification",
+        provider: "freeCodeCamp",
+        issueDate: "August 2026",
+        credentialUrl: "https://www.freecodecamp.org/certification",
+        fileUrl: "",
+        description: "Comprehensive certification covering modern JavaScript ES6+, data structures, algorithms, functional programming, OOP, and asynchronous API architecture.",
+      },
+      {
+        title: "Shopify Theme Development Certification",
+        provider: "Shopify Partner Academy",
+        issueDate: "June 2025",
+        credentialUrl: "https://www.shopify.com/partners/academy",
+        fileUrl: "",
+        description: "Certified expertise in Shopify Liquid, Online Store 2.0 theme architecture, Theme App Extensions, checkout optimization, Core Web Vitals speed tuning, and JSON templates.",
+      },
+    ],
+  },
+
+  {
+    key: "experience",
+    label: "Experience",
+    description: "Your work history timeline.",
+    position: 5,
+    heading: {
+      num: "06",
       tag: "experience",
       title: "Eight years,",
       italic: "many stores, zero drama.",
@@ -348,8 +408,8 @@ export const SECTIONS: SectionDefinition[] = [
     key: "reviews",
     label: "Reviews",
     description: "Client testimonials shown in a carousel.",
-    position: 5,
-    heading: { num: "06", tag: "reviews", title: "What clients say", italic: "after we ship." },
+    position: 6,
+    heading: { num: "07", tag: "reviews", title: "What clients say", italic: "after we ship." },
     settingsFields: [],
     settings: {},
     itemLabel: "Review",
@@ -397,8 +457,8 @@ export const SECTIONS: SectionDefinition[] = [
     key: "stack",
     label: "Stack",
     description: "Your tools, grouped into cards.",
-    position: 6,
-    heading: { num: "07", tag: "stack", title: "The tools,", italic: "the whole toolbox." },
+    position: 7,
+    heading: { num: "08", tag: "stack", title: "The tools,", italic: "the whole toolbox." },
     settingsFields: [],
     settings: {},
     itemLabel: "Group",
@@ -447,7 +507,7 @@ export const SECTIONS: SectionDefinition[] = [
     key: "contact",
     label: "Contact",
     description: "The enquiry form and your links.",
-    position: 7,
+    position: 8,
     heading: null,
     settingsFields: [],
     settings: {},

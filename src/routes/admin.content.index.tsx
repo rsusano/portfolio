@@ -20,8 +20,10 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   ChevronRight,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Film,
   GripVertical,
   Loader2,
@@ -31,6 +33,7 @@ import {
   Smartphone,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -1237,9 +1240,144 @@ function FieldInput({
     );
   }
 
+  if (field.type === "file") {
+    return (
+      <FileInputField
+        field={field}
+        value={stringValue}
+        onChange={(url) => onChange(url)}
+      />
+    );
+  }
+
   return (
     <Labelled label={field.label} help={field.help}>
       <Input value={stringValue} onChange={(e) => onChange(e.target.value)} />
+    </Labelled>
+  );
+}
+
+function FileInputField({
+  field,
+  value,
+  onChange,
+}: {
+  field: Field;
+  value: string;
+  onChange: (url: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadFile(file, "certifications");
+      onChange(url);
+      toast.success("File uploaded successfully");
+    } catch (err) {
+      toast.error("Upload failed", { description: (err as Error).message });
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const isImage = value && /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(value);
+
+  return (
+    <Labelled label={field.label} help={field.help}>
+      <div className="space-y-2">
+        {value ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card/60 p-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              {isImage ? (
+                <img
+                  src={value}
+                  alt="Preview"
+                  className="h-8 w-8 rounded border border-border object-cover"
+                />
+              ) : (
+                <div className="grid h-8 w-8 place-items-center rounded bg-secondary text-lime">
+                  <FileText className="h-4 w-4" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-foreground">
+                  {value.split("/").pop() || "Attached File"}
+                </p>
+                <a
+                  href={value}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
+                >
+                  View file <ExternalLink className="h-2.5 w-2.5" />
+                </a>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => inputRef.current?.click()}
+                disabled={uploading}
+              >
+                {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : "Replace"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                onClick={() => onChange("")}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="flex h-9 w-full items-center justify-center gap-2 border-dashed text-xs"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              <>
+                <Upload className="h-3.5 w-3.5" />
+                Upload Image or PDF
+              </>
+            )}
+          </Button>
+        )}
+
+        <input
+          ref={inputRef}
+          type="file"
+          accept={field.accept || "image/*,application/pdf"}
+          className="hidden"
+          onChange={handleFile}
+        />
+
+        <Input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Or paste direct document / image URL (https://...)"
+          className="h-7 text-[11px] font-mono text-muted-foreground"
+        />
+      </div>
     </Labelled>
   );
 }

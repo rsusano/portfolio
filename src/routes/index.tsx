@@ -6,6 +6,7 @@ import { Marquee } from "@/components/portfolio/Marquee";
 import { About } from "@/components/portfolio/About";
 import { Services } from "@/components/portfolio/Services";
 import { Work } from "@/components/portfolio/Work";
+import { Certifications } from "@/components/portfolio/Certifications";
 import { Experience } from "@/components/portfolio/Experience";
 import { Reviews } from "@/components/portfolio/Reviews";
 import { Stack } from "@/components/portfolio/Stack";
@@ -33,6 +34,7 @@ const SECTION_COMPONENTS: Record<string, () => React.ReactElement | null> = {
   about: About,
   services: Services,
   work: Work,
+  certifications: Certifications,
   experience: Experience,
   reviews: Reviews,
   stack: Stack,

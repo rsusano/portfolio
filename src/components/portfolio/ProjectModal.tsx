@@ -80,16 +80,16 @@ export function ProjectModal({
             if (e.key === "ArrowLeft")
               onIndexChange((index - 1 + projects.length) % projects.length);
           }}
-          className="fixed left-1/2 top-1/2 z-50 flex h-[92vh] w-[96vw] max-w-[1400px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+          className="fixed left-1/2 top-1/2 z-50 flex h-[92vh] w-[calc(100vw-1rem)] sm:w-[96vw] max-w-[1400px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
         >
           {project && (
             <>
-              <div className="relative flex shrink-0 items-start gap-4 border-b border-border bg-card/40 px-5 py-4 backdrop-blur-md md:px-8">
+              <div className="relative flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card/40 px-4 py-3.5 backdrop-blur-md sm:px-6 md:px-8">
                 <div className="min-w-0 flex-1">
                   <p className={`font-mono uppercase tracking-widest text-lime ${fontStyles.tag}`}>
                     {"{% project %}"}
                   </p>
-                  <DialogPrimitive.Title className={`mt-1 truncate font-medium leading-tight ${fontStyles.title}`}>
+                  <DialogPrimitive.Title className={`mt-0.5 line-clamp-2 font-medium leading-snug break-words ${fontStyles.title}`}>
                     {project.title}
                   </DialogPrimitive.Title>
                 </div>
@@ -105,13 +105,13 @@ export function ProjectModal({
                 </div>
               </div>
 
-              <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
+              <div ref={scrollRef} className="relative flex-1 overflow-y-auto overflow-x-hidden">
                 {/* Ambient glow to match the page background */}
                 <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lime/10 blur-3xl" />
                 <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-signal/5 blur-3xl" />
 
-                <div className="relative grid gap-8 px-5 py-6 md:px-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
-                  <aside className="lg:sticky lg:top-0 lg:self-start">
+                <div className="relative grid min-w-0 gap-8 px-4 py-6 sm:px-6 md:px-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
+                  <aside className="min-w-0 w-full lg:sticky lg:top-0 lg:self-start">
                     <DialogPrimitive.Description className="sr-only">
                       {project.blurb}
                     </DialogPrimitive.Description>
@@ -127,7 +127,7 @@ export function ProjectModal({
                         <p className={`font-mono uppercase tracking-widest text-muted-foreground ${fontStyles.sublabel}`}>
                           Project description
                         </p>
-                        <p className={`mt-2 leading-relaxed text-muted-foreground ${fontStyles.desc}`}>
+                        <p className={`mt-2 leading-relaxed text-muted-foreground break-words ${fontStyles.desc}`}>
                           {project.description || project.blurb}
                         </p>
                       </div>
@@ -142,7 +142,7 @@ export function ProjectModal({
                           {project.skills.map((s) => (
                             <span
                               key={s}
-                              className={`rounded-md border border-border px-2.5 py-1 font-mono uppercase tracking-wider text-muted-foreground ${fontStyles.skill}`}
+                              className={`rounded-md border border-border px-2.5 py-1 font-mono uppercase tracking-wider text-muted-foreground break-words ${fontStyles.skill}`}
                             >
                               {s}
                             </span>
@@ -169,13 +169,13 @@ export function ProjectModal({
                       </a>
                     )}
                     {project.link?.note && (
-                      <p className={`mt-2 font-mono text-muted-foreground ${fontStyles.sublabel}`}>
+                      <p className={`mt-2 font-mono text-muted-foreground break-words ${fontStyles.sublabel}`}>
                         {project.link.note}
                       </p>
                     )}
                   </aside>
 
-                  <div className="space-y-8">
+                  <div className="min-w-0 w-full space-y-8">
                     {project.media.map((m, i) => (
                       <MediaBlock
                         key={`${project.slug}-${i}`}
@@ -323,7 +323,7 @@ function MoreWork({
   };
 
   return (
-    <div className="relative border-t border-border bg-card/30 px-5 py-6 backdrop-blur-md md:px-8">
+    <div className="relative w-full max-w-full border-t border-border bg-card/30 px-4 py-5 backdrop-blur-md sm:px-6 md:px-8">
       <div className="mb-4 flex items-center justify-between gap-4">
         <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-lime">
           <span className="text-muted-foreground">//</span>
@@ -351,7 +351,7 @@ function MoreWork({
 
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex w-full max-w-full snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {others.map(({ project, index }) => (
           <motion.button
