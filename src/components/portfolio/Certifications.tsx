@@ -58,13 +58,12 @@ function CertificationCard({
     >
       {/* Big Cover Image Preview when image is uploaded */}
       {isImageFile && (
-        <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden border-b border-border/80 bg-background/50">
+        <div className="relative w-full overflow-hidden border-b border-border/80 bg-background/50 p-2 sm:p-4">
           <img
             src={fileUrl}
             alt={title || "Certificate"}
-            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
+            className="mx-auto max-h-[500px] w-full rounded-lg object-contain transition-transform duration-500 group-hover:scale-[1.01]"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent opacity-60" />
         </div>
       )}
 
