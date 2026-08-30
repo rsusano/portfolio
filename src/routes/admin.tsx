@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
+  Award,
   Bell,
   ExternalLink,
   FolderGit2,
@@ -87,6 +88,7 @@ function TopBar({ email }: { email: string }) {
 
   const items = [
     { to: "/admin", label: "Projects", Icon: FolderGit2, exact: false },
+    { to: "/admin/certifications", label: "Certifications", Icon: Award, exact: false },
     { to: "/admin/content", label: "Homepage", Icon: LayoutTemplate, exact: false },
     { to: "/admin/messages", label: "Messages", Icon: Mail, exact: false },
     { to: "/admin/settings", label: "Settings", Icon: Settings, exact: false },
