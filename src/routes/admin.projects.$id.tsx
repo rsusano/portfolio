@@ -24,6 +24,7 @@ import {
   addMedia,
   deleteMedia,
   fetchProject,
+  normalizeExternalUrl,
   reorderMedia,
   updateMedia,
   updateProject,
@@ -76,6 +77,7 @@ function ProjectEditor() {
 
   const save = async () => {
     setSaving(true);
+    const cleanedUrl = normalizeExternalUrl(row.link_url);
     try {
       await updateProject(id, {
         slug: row.slug,
@@ -89,11 +91,14 @@ function ProjectEditor() {
           .filter(Boolean),
         cover_url: row.cover_url,
         published_label: row.published_label,
-        link_label: row.link_label,
-        link_url: row.link_url,
-        link_note: row.link_note,
+        link_label: row.link_label?.trim() || null,
+        link_url: cleanedUrl,
+        link_note: row.link_note?.trim() || null,
         is_published: row.is_published,
       });
+      if (cleanedUrl !== row.link_url) {
+        set("link_url", cleanedUrl);
+      }
       toast.success("Changes saved");
     } catch (e) {
       toast.error("Couldn't save", { description: (e as Error).message });
@@ -240,9 +245,18 @@ function ProjectEditor() {
                     id="link-url"
                     value={row.link_url ?? ""}
                     onChange={(e) => set("link_url", e.target.value)}
+                    onBlur={(e) => {
+                      const cleaned = normalizeExternalUrl(e.target.value);
+                      if (cleaned && cleaned !== e.target.value) {
+                        set("link_url", cleaned);
+                      }
+                    }}
                     className="font-mono text-xs"
                     placeholder="https://"
                   />
+                  <p className="text-[11px] text-muted-foreground">
+                    Direct web address (e.g. https://yourstore.com).
+                  </p>
                 </div>
               </div>
               <div className="space-y-2">

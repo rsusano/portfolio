@@ -33,8 +33,40 @@ export type MediaRow = {
 const BUCKET = "portfolio";
 const FALLBACK_COVER = "/projects/placeholder.svg";
 
+/**
+ * Robustly sanitizes URLs entered by users.
+ * Handles inputs like:
+ * - "Live Link: https://ecomlanderstest.myshopify.com" -> "https://ecomlanderstest.myshopify.com"
+ * - "mysite.com" -> "https://mysite.com"
+ * - "http://foo.com" -> "http://foo.com"
+ */
+export function normalizeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Extract http:// or https:// URL if embedded in text (e.g. "Live Link: https://...")
+  const urlMatch = trimmed.match(/https?:\/\/[^\s]+/i);
+  if (urlMatch) {
+    return urlMatch[0];
+  }
+
+  // Strip common label prefixes like "link:", "live link:", "url:"
+  const stripped = trimmed.replace(/^(?:live\s*)?(?:link|url|site|store)?\s*:\s*/i, "").trim();
+  if (!stripped) return null;
+
+  // Ensure scheme
+  if (!/^https?:\/\//i.test(stripped)) {
+    return `https://${stripped}`;
+  }
+
+  return stripped;
+}
+
 /** Shape a database row into the Project the public components already render. */
 export function toProject(row: ProjectRow, media: MediaRow[]): Project {
+  const cleanUrl = normalizeExternalUrl(row.link_url);
+
   return {
     slug: row.slug,
     title: row.title,
@@ -58,11 +90,11 @@ export function toProject(row: ProjectRow, media: MediaRow[]): Project {
             ...(m.kind === "video" ? { poster: m.poster ?? undefined } : {}),
           }) as ProjectMedia,
       ),
-    link: row.link_url
+    link: cleanUrl
       ? {
-          label: row.link_label || "View project",
-          url: row.link_url,
-          note: row.link_note ?? undefined,
+          label: row.link_label?.trim() || "View project",
+          url: cleanUrl,
+          note: row.link_note?.trim() || undefined,
         }
       : undefined,
   };
