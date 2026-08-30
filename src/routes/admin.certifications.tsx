@@ -680,60 +680,69 @@ function CertFileUpload({
     }
   };
 
-  const isImage = value && /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(value);
-  const isPdf = value && /\.pdf$/i.test(value);
+  const isImage = value && (/\.(jpg|jpeg|png|webp|svg|gif|avif)(\?.*)?$/i.test(value) || value.includes("supabase.co/storage") || value.startsWith("data:image/"));
+  const isPdf = value && /\.pdf(\?.*)?$/i.test(value);
+  const isWebUrl = Boolean(value && !isImage && !isPdf && /^https?:\/\//i.test(value));
 
   return (
     <div className="space-y-2">
       {value ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/60 p-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {isImage ? (
-              <img
-                src={value}
-                alt="Certificate"
-                className="h-10 w-10 rounded border border-border object-cover"
-              />
-            ) : (
-              <div className="grid h-10 w-10 place-items-center rounded bg-secondary text-lime">
-                <FileText className="h-5 w-5" />
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/60 p-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {isImage ? (
+                <img
+                  src={value}
+                  alt="Certificate"
+                  className="h-10 w-10 rounded border border-border object-cover"
+                />
+              ) : (
+                <div className="grid h-10 w-10 place-items-center rounded bg-secondary text-lime">
+                  <FileText className="h-5 w-5" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-foreground">
+                  {isImage ? (value.split("/").pop() || "Uploaded Image") : isPdf ? (value.split("/").pop() || "PDF Document") : "Web link"}
+                </p>
+                <a
+                  href={value}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
+                >
+                  {isPdf ? "Open PDF" : isImage ? "View image" : "Open link"} <ExternalLink className="h-2.5 w-2.5" />
+                </a>
               </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-foreground">
-                {value.split("/").pop() || "Attached Document"}
-              </p>
-              <a
-                href={value}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs"
+                onClick={() => inputRef.current?.click()}
+                disabled={uploading}
               >
-                {isPdf ? "Open PDF Document" : "View File"} <ExternalLink className="h-2.5 w-2.5" />
-              </a>
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Upload Image"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                onClick={() => onChange("")}
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 px-2.5 text-xs"
-              onClick={() => inputRef.current?.click()}
-              disabled={uploading}
-            >
-              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Replace"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-              onClick={() => onChange("")}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+
+          {isWebUrl && (
+            <p className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-300">
+              💡 <strong>Note:</strong> You pasted a webpage link into the document field. To display a big cover image banner, click <strong>Upload Image</strong> above and upload an image file (PNG / JPG / screenshot of your certificate).
+            </p>
+          )}
         </div>
       ) : (
         <Button
@@ -751,7 +760,7 @@ function CertFileUpload({
           ) : (
             <>
               <Upload className="h-4 w-4" />
-              Upload Certificate (Image or PDF)
+              Upload Certificate Image (.png, .jpg) or PDF
             </>
           )}
         </Button>

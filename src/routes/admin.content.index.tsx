@@ -1285,60 +1285,70 @@ function FileInputField({
     }
   };
 
-  const isImage = value && /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(value);
+  const isImage = value && (/\.(jpg|jpeg|png|webp|svg|gif|avif)(\?.*)?$/i.test(value) || value.includes("supabase.co/storage") || value.startsWith("data:image/"));
+  const isPdf = value && /\.pdf(\?.*)?$/i.test(value);
+  const isWebUrl = Boolean(value && !isImage && !isPdf && /^https?:\/\//i.test(value));
 
   return (
     <Labelled label={field.label} help={field.help}>
       <div className="space-y-2">
         {value ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card/60 p-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              {isImage ? (
-                <img
-                  src={value}
-                  alt="Preview"
-                  className="h-8 w-8 rounded border border-border object-cover"
-                />
-              ) : (
-                <div className="grid h-8 w-8 place-items-center rounded bg-secondary text-lime">
-                  <FileText className="h-4 w-4" />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card/60 p-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                {isImage ? (
+                  <img
+                    src={value}
+                    alt="Preview"
+                    className="h-8 w-8 rounded border border-border object-cover"
+                  />
+                ) : (
+                  <div className="grid h-8 w-8 place-items-center rounded bg-secondary text-lime">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-foreground">
+                    {isImage ? (value.split("/").pop() || "Uploaded Image") : isPdf ? (value.split("/").pop() || "PDF Document") : "Web link"}
+                  </p>
+                  <a
+                    href={value}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
+                  >
+                    {isPdf ? "Open PDF" : isImage ? "View image" : "Open link"} <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
                 </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-foreground">
-                  {value.split("/").pop() || "Attached File"}
-                </p>
-                <a
-                  href={value}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => inputRef.current?.click()}
+                  disabled={uploading}
                 >
-                  View file <ExternalLink className="h-2.5 w-2.5" />
-                </a>
+                  {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : "Upload Image"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                  onClick={() => onChange("")}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
               </div>
             </div>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 px-2 text-xs"
-                onClick={() => inputRef.current?.click()}
-                disabled={uploading}
-              >
-                {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : "Replace"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                onClick={() => onChange("")}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+
+            {isWebUrl && (
+              <p className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-300">
+                💡 <strong>Note:</strong> Webpage link detected. To display a cover photo, click <strong>Upload Image</strong> and upload an image file (PNG / JPG).
+              </p>
+            )}
           </div>
         ) : (
           <Button
