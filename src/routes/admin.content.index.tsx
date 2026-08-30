@@ -1374,7 +1374,7 @@ function FileInputField({
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Or paste direct document / image URL (https://...)"
+          placeholder="Or paste direct image / PDF URL (e.g. https://.../cert.png)"
           className="h-7 text-[11px] font-mono text-muted-foreground"
         />
       </div>

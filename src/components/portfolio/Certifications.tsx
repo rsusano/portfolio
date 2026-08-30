@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Award, ExternalLink, FileText, ChevronDown, ChevronUp, CheckCircle2 } from "lucide-react";
+import { Award, ExternalLink, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { SectionHeader } from "./About";
 import { itemText, useSection } from "@/hooks/use-site-content";
 import { normalizeExternalUrl } from "@/lib/projects-api";
@@ -37,7 +37,7 @@ function CertificationCard({
   index: number;
 }) {
   const [showDesc, setShowDesc] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [coverStatus, setCoverStatus] = useState<"loading" | "loaded" | "error">("loading");
 
   const title = itemText(item, "title");
   const provider = itemText(item, "provider");
@@ -54,19 +54,31 @@ function CertificationCard({
     rawShowCover === "1";
 
   const isPdfFile = Boolean(fileUrl && /\.pdf(\?.*)?$/i.test(fileUrl));
-  const isImageFile = Boolean(
+
+  // Check if fileUrl looks like an image URL or Supabase storage upload
+  const hasPotentialImage = Boolean(
     fileUrl &&
       !isPdfFile &&
-      !imageFailed &&
       (/\.(jpg|jpeg|png|webp|svg|gif|avif)(\?.*)?$/i.test(fileUrl) ||
         fileUrl.includes("storage") ||
         fileUrl.includes("portfolio") ||
         fileUrl.startsWith("data:image/") ||
-        fileUrl.startsWith("blob:") ||
-        fileUrl.startsWith("http")),
+        fileUrl.startsWith("blob:")),
   );
 
-  const renderCover = Boolean(showCover && isImageFile);
+  useEffect(() => {
+    if (!hasPotentialImage || !showCover || !fileUrl) {
+      setCoverStatus("error");
+      return;
+    }
+    setCoverStatus("loading");
+    const img = new Image();
+    img.src = fileUrl;
+    img.onload = () => setCoverStatus("loaded");
+    img.onerror = () => setCoverStatus("error");
+  }, [fileUrl, hasPotentialImage, showCover]);
+
+  const showCoverBanner = showCover && hasPotentialImage && coverStatus === "loaded";
 
   return (
     <motion.div
@@ -76,13 +88,12 @@ function CertificationCard({
       transition={{ delay: index * 0.05 }}
       className="group overflow-hidden rounded-2xl border border-border bg-card/40 backdrop-blur-sm transition-all hover:border-lime/40 hover:bg-card/60"
     >
-      {/* Big Cover Image Preview when enabled and image is uploaded */}
-      {renderCover && (
+      {/* Big Cover Image Preview — ONLY displayed when the image loads cleanly without errors */}
+      {showCoverBanner && (
         <div className="relative w-full overflow-hidden border-b border-border/80 bg-background/50 p-2 sm:p-4">
           <img
             src={fileUrl}
             alt={title || "Certificate"}
-            onError={() => setImageFailed(true)}
             className="mx-auto max-h-[500px] w-full rounded-lg object-contain transition-transform duration-500 group-hover:scale-[1.01]"
           />
         </div>
@@ -91,13 +102,12 @@ function CertificationCard({
       <div className="p-5 md:p-6">
         <div className="flex items-start gap-4 md:gap-5">
           {/* Certificate document/badge icon or thumbnail (shown when top cover banner is not active) */}
-          {!renderCover && (
+          {!showCoverBanner && (
             <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-secondary/80 shadow-inner md:h-16 md:w-16">
-              {isImageFile ? (
+              {hasPotentialImage && coverStatus === "loaded" ? (
                 <img
                   src={fileUrl}
                   alt={title || "Certificate"}
-                  onError={() => setImageFailed(true)}
                   className="h-full w-full object-cover object-top transition-transform group-hover:scale-105"
                 />
               ) : (
@@ -164,7 +174,7 @@ function CertificationCard({
                 </a>
               ) : null}
 
-              {fileUrl ? (
+              {fileUrl && (hasPotentialImage || isPdfFile) ? (
                 <a
                   href={fileUrl}
                   target="_blank"

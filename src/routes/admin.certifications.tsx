@@ -212,12 +212,18 @@ function AdminCertifications() {
     }
 
     setSaving(true);
+    const payload = {
+      ...editingItem.data,
+      published: editingItem.data.published ? "true" : "false",
+      showCoverImage: editingItem.data.showCoverImage ? "true" : "false",
+    };
+
     try {
       if (editingItem.id) {
         // Update existing
-        await updateSectionItem(editingItem.id, editingItem.data);
+        await updateSectionItem(editingItem.id, payload);
         setRows((rs) =>
-          rs.map((r) => (r.id === editingItem.id ? { ...r, data: editingItem.data } : r)),
+          rs.map((r) => (r.id === editingItem.id ? { ...r, data: payload } : r)),
         );
         toast.success("Certification updated");
       } else {
@@ -228,7 +234,7 @@ function AdminCertifications() {
           .insert({
             section_key: "certifications",
             position,
-            data: editingItem.data,
+            data: payload,
           })
           .select()
           .single();
@@ -762,7 +768,7 @@ function CertFileUpload({
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Or paste direct certificate URL (https://...)"
+        placeholder="Or paste direct image / PDF URL (e.g. https://.../cert.png)"
         className="h-8 text-xs font-mono text-muted-foreground"
       />
     </div>
