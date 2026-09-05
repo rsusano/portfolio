@@ -289,9 +289,10 @@ export const SECTIONS: SectionDefinition[] = [
       { key: "provider", label: "Provider / Issuer", type: "text", help: "e.g. freeCodeCamp, Shopify Partner Academy, Meta" },
       { key: "issueDate", label: "Issued date", type: "text", help: "e.g. August 2026, 2025" },
       { key: "published", label: "Status (Live / Draft)", type: "boolean", help: "Turn on to publish to your live portfolio, turn off to keep as draft." },
-      { key: "showCoverImage", label: "Show cover image banner", type: "boolean", help: "Display the uploaded certificate image as a full cover banner on the card." },
+      { key: "showCoverImage", label: "Show cover preview", type: "boolean", help: "Show the cover image / PDF preview on the card (Work-style grid)." },
       { key: "credentialUrl", label: "Credential verification link", type: "text", help: "Optional online verification or certificate link" },
       { key: "fileUrl", label: "Certificate document (Image / PDF)", type: "file", accept: "image/*,application/pdf", help: "Upload certificate image or PDF" },
+      { key: "coverUrl", label: "Cover preview image (optional)", type: "file", accept: "image/*", help: "Optional image shown on the card. Recommended for PDFs so the cover always displays." },
       { key: "description", label: "Description", type: "textarea", help: "Details about topics covered and skills demonstrated" },
     ],
     items: [
@@ -303,6 +304,7 @@ export const SECTIONS: SectionDefinition[] = [
         showCoverImage: "true",
         credentialUrl: "https://www.freecodecamp.org/certification",
         fileUrl: "",
+        coverUrl: "",
         description: "Comprehensive certification covering modern JavaScript ES6+, data structures, algorithms, functional programming, OOP, and asynchronous API architecture.",
       },
       {
@@ -313,6 +315,7 @@ export const SECTIONS: SectionDefinition[] = [
         showCoverImage: "true",
         credentialUrl: "https://www.shopify.com/partners/academy",
         fileUrl: "",
+        coverUrl: "",
         description: "Certified expertise in Shopify Liquid, Online Store 2.0 theme architecture, Theme App Extensions, checkout optimization, Core Web Vitals speed tuning, and JSON templates.",
       },
     ],

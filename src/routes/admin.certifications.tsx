@@ -85,6 +85,7 @@ type CertFormData = {
   showCoverImage: boolean;
   credentialUrl: string;
   fileUrl: string;
+  coverUrl: string;
   description: string;
 };
 
@@ -96,6 +97,7 @@ const BLANK_FORM: CertFormData = {
   showCoverImage: true,
   credentialUrl: "",
   fileUrl: "",
+  coverUrl: "",
   description: "",
 };
 
@@ -186,6 +188,7 @@ function AdminCertifications() {
         showCoverImage: isCover,
         credentialUrl: (row.data.credentialUrl as string) || "",
         fileUrl: (row.data.fileUrl as string) || "",
+        coverUrl: (row.data.coverUrl as string) || "",
         description: (row.data.description as string) || "",
       },
     });
@@ -414,14 +417,33 @@ function AdminCertifications() {
                 />
               </div>
 
+              {/* Optional cover image — especially useful for PDF documents */}
+              <div className="space-y-1.5">
+                <Label>Cover preview image (optional)</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  For PDFs, upload a screenshot/image of the certificate so the card shows a real cover like Work projects.
+                </p>
+                <CertFileUpload
+                  value={editingItem.data.coverUrl}
+                  onChange={(coverUrl) =>
+                    setEditingItem({
+                      ...editingItem,
+                      data: { ...editingItem.data, coverUrl },
+                    })
+                  }
+                  accept="image/*"
+                  imagesOnly
+                />
+              </div>
+
               {/* Show cover image toggle */}
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
                 <div className="space-y-0.5">
                   <Label htmlFor="cert-cover-toggle" className="text-xs font-medium cursor-pointer">
-                    Show cover image banner
+                    Show cover preview
                   </Label>
                   <p className="text-[11px] text-muted-foreground">
-                    Display the uploaded certificate image as a full cover banner on the card.
+                    Show the cover image or PDF preview on the card (Work-style grid).
                   </p>
                 </div>
                 <Switch
@@ -657,9 +679,13 @@ function CertificationRow({
 function CertFileUpload({
   value,
   onChange,
+  accept = "image/*,application/pdf",
+  imagesOnly = false,
 }: {
   value: string;
   onChange: (url: string) => void;
+  accept?: string;
+  imagesOnly?: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -671,7 +697,7 @@ function CertFileUpload({
     try {
       const url = await uploadFile(file, "certifications");
       onChange(url);
-      toast.success("Certificate uploaded");
+      toast.success(imagesOnly ? "Cover image uploaded" : "Certificate uploaded");
     } catch (err) {
       toast.error("Upload failed", { description: (err as Error).message });
     } finally {
@@ -724,7 +750,7 @@ function CertFileUpload({
                 onClick={() => inputRef.current?.click()}
                 disabled={uploading}
               >
-                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Upload Image"}
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Replace"}
               </Button>
               <Button
                 type="button"
@@ -738,9 +764,9 @@ function CertFileUpload({
             </div>
           </div>
 
-          {isWebUrl && (
+          {isWebUrl && !imagesOnly && (
             <p className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-300">
-              💡 <strong>Note:</strong> You pasted a webpage link into the document field. To display a big cover image banner, click <strong>Upload Image</strong> above and upload an image file (PNG / JPG / screenshot of your certificate).
+              Note: You pasted a webpage link into the document field. To display a cover, upload an image file (PNG / JPG) or use the Cover preview field below.
             </p>
           )}
         </div>
@@ -755,12 +781,14 @@ function CertFileUpload({
           {uploading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Uploading certificate…
+              Uploading…
             </>
           ) : (
             <>
               <Upload className="h-4 w-4" />
-              Upload Certificate Image (.png, .jpg) or PDF
+              {imagesOnly
+                ? "Upload Cover Image (.png, .jpg)"
+                : "Upload Certificate Image (.png, .jpg) or PDF"}
             </>
           )}
         </Button>
@@ -769,7 +797,7 @@ function CertFileUpload({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*,application/pdf"
+        accept={accept}
         className="hidden"
         onChange={handleFile}
       />
@@ -777,7 +805,11 @@ function CertFileUpload({
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Or paste direct image / PDF URL (e.g. https://.../cert.png)"
+        placeholder={
+          imagesOnly
+            ? "Or paste image URL (https://.../cover.png)"
+            : "Or paste direct image / PDF URL (e.g. https://.../cert.png)"
+        }
         className="h-8 text-xs font-mono text-muted-foreground"
       />
     </div>
