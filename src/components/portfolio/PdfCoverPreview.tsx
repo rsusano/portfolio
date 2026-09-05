@@ -45,12 +45,14 @@ export function PdfCoverPreview({
     (async () => {
       try {
         const pdfjs = await ensurePdfJs();
-        const loadingTask = pdfjs.getDocument({
-          url,
-          withCredentials: false,
-          disableRange: true,
-          disableStream: true,
-        });
+
+        // Fetch bytes ourselves so public Supabase PDFs render reliably
+        // (pdf.js direct URL mode often fails CORS / range requests).
+        const res = await fetch(url, { mode: "cors", credentials: "omit" });
+        if (!res.ok) throw new Error(`PDF fetch failed: ${res.status}`);
+        const data = new Uint8Array(await res.arrayBuffer());
+
+        const loadingTask = pdfjs.getDocument({ data });
         const pdf = await loadingTask.promise;
         const page = await pdf.getPage(1);
 

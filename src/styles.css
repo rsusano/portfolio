@@ -241,3 +241,14 @@
 @utility mask-gradient {
   mask-image: linear-gradient(to bottom, transparent, black 150px, black 95%, transparent);
 }
+
+/* Certifications grid: columns follow cards-per-page and always fill the section width */
+.cert-cards-grid {
+  grid-template-columns: repeat(var(--cert-cols, 2), minmax(0, 1fr));
+}
+
+@media (max-width: 639px) {
+  .cert-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

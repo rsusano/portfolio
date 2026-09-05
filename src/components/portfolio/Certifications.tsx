@@ -39,6 +39,11 @@ export function Certifications() {
   const start = currentPage * pageSize;
   const visible = items.slice(start, start + pageSize);
 
+  // Columns follow cards-per-page so the row always fills the section width
+  // (e.g. 2 → two equal halves; 3 → thirds). On the last page with fewer
+  // cards, shrink columns to the visible count so leftovers still fill.
+  const desktopCols = Math.max(1, Math.min(pageSize, visible.length));
+
   const scrollToSection = () => {
     if (!sectionRef.current) return;
     const navOffset = 70;
@@ -56,7 +61,10 @@ export function Certifications() {
     <section ref={sectionRef} id="certifications" className="relative py-14">
       <SectionHeader {...section.heading!} />
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        className="cert-cards-grid mt-8 grid gap-4"
+        style={{ ["--cert-cols" as string]: desktopCols }}
+      >
         {visible.map((item, i) => (
           <CertificationCard
             key={`${start + i}-${itemText(item, "title")}`}
