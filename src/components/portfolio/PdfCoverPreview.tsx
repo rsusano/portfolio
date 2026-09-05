@@ -9,20 +9,72 @@ type PdfCoverPreviewProps = {
   onError?: () => void;
 };
 
-let workerConfigured = false;
+let pdfJsReady: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
-async function ensurePdfJs() {
-  const pdfjs = await import("pdfjs-dist");
-  if (!workerConfigured) {
-    // Vite resolves the worker file URL for the browser
-    const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    workerConfigured = true;
-  }
-  return pdfjs;
+function isIOSDevice() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    // iPadOS 13+ reports as Mac with touch
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
 }
 
-/** Renders the first page of a PDF as a canvas cover — no PNG/JPG upload needed. */
+/** Safari < 18 missing APIs that modern/legacy pdf.js still touch. */
+function installPdfPolyfills() {
+  const P = Promise as unknown as {
+    withResolvers?: () => {
+      promise: Promise<unknown>;
+      resolve: (v: unknown) => void;
+      reject: (e?: unknown) => void;
+    };
+    try?: <T>(fn: () => T | PromiseLike<T>) => Promise<T>;
+  };
+
+  if (typeof P.withResolvers !== "function") {
+    P.withResolvers = function withResolvers() {
+      let resolve!: (v: unknown) => void;
+      let reject!: (e?: unknown) => void;
+      const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+  }
+
+  if (typeof P.try !== "function") {
+    P.try = function promiseTry<T>(fn: () => T | PromiseLike<T>) {
+      return new Promise<T>((resolve) => resolve(fn()));
+    };
+  }
+}
+
+async function ensurePdfJs() {
+  if (!pdfJsReady) {
+    pdfJsReady = (async () => {
+      installPdfPolyfills();
+      // Legacy build = better Safari / iOS support than the modern bundle
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      // Same-origin public worker avoids iOS module-worker import failures
+      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      return pdfjs;
+    })();
+  }
+  return pdfJsReady;
+}
+
+function canvasToJpegDataUrl(canvas: HTMLCanvasElement, quality = 0.82): string {
+  try {
+    return canvas.toDataURL("image/jpeg", quality);
+  } catch {
+    // Some iOS builds throw on JPEG encode — fall back to PNG
+    return canvas.toDataURL("image/png");
+  }
+}
+
+/** Renders the first page of a PDF as a cover image — works on desktop + real iOS Safari. */
 export function PdfCoverPreview({
   url,
   alt = "PDF certificate",
@@ -46,30 +98,64 @@ export function PdfCoverPreview({
       try {
         const pdfjs = await ensurePdfJs();
 
-        // Fetch bytes ourselves so public Supabase PDFs render reliably
-        // (pdf.js direct URL mode often fails CORS / range requests).
-        const res = await fetch(url, { mode: "cors", credentials: "omit" });
+        const res = await fetch(url, { mode: "cors", credentials: "omit", cache: "force-cache" });
         if (!res.ok) throw new Error(`PDF fetch failed: ${res.status}`);
         const data = new Uint8Array(await res.arrayBuffer());
 
-        const loadingTask = pdfjs.getDocument({ data });
+        const loadingTask = pdfjs.getDocument({
+          data,
+          // Safer defaults for mobile Safari
+          useSystemFonts: true,
+          isEvalSupported: false,
+          disableFontFace: false,
+        });
         const pdf = await loadingTask.promise;
         const page = await pdf.getPage(1);
 
-        const targetWidth = 720;
+        // Keep canvases small on iPhone — large canvases OOM / fail silently
+        const ios = isIOSDevice();
+        const targetWidth = ios ? 480 : 720;
         const unscaled = page.getViewport({ scale: 1 });
-        const scale = targetWidth / unscaled.width;
-        const viewport = page.getViewport({ scale });
+        let scale = targetWidth / unscaled.width;
+        let viewport = page.getViewport({ scale });
+
+        // Hard cap pixel count for iOS Safari (~4MP safety margin)
+        const maxPixels = ios ? 2_500_000 : 8_000_000;
+        if (viewport.width * viewport.height > maxPixels) {
+          scale *= Math.sqrt(maxPixels / (viewport.width * viewport.height));
+          viewport = page.getViewport({ scale });
+        }
 
         const canvas = document.createElement("canvas");
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        const ctx = canvas.getContext("2d");
+        const width = Math.max(1, Math.floor(viewport.width));
+        const height = Math.max(1, Math.floor(viewport.height));
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx) throw new Error("Canvas unsupported");
 
-        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        const next = canvas.toDataURL("image/jpeg", 0.88);
+        // White background so transparent PDFs don't look empty on dark theme
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+
+        const renderTask = page.render({
+          canvasContext: ctx,
+          viewport,
+          // pdfjs 4.x still accepts canvas; ignore if unused
+          canvas,
+        } as Parameters<typeof page.render>[0]);
+
+        await renderTask.promise;
+
+        const next = canvasToJpegDataUrl(canvas);
+        // Detach large canvas ASAP for iOS memory
+        canvas.width = 0;
+        canvas.height = 0;
+
         if (cancelled) return;
+        if (!next || next === "data:,") throw new Error("Empty canvas export");
+
         setDataUrl(next);
         setStatus("ready");
         onReadyRef.current?.();
@@ -117,6 +203,7 @@ export function PdfCoverPreview({
       alt={alt}
       className={`h-full w-full object-cover object-top ${className}`}
       draggable={false}
+      decoding="async"
     />
   );
 }
