@@ -281,8 +281,17 @@ export const SECTIONS: SectionDefinition[] = [
       title: "Certifications &",
       italic: "verified credentials.",
     },
-    settingsFields: [],
-    settings: {},
+    settingsFields: [
+      {
+        key: "cardsPerPage",
+        label: "Cards per page",
+        type: "number",
+        min: 1,
+        max: 12,
+        help: "How many certification cards show before the pagination arrows.",
+      },
+    ],
+    settings: { cardsPerPage: "6" },
     itemLabel: "Certification",
     itemFields: [
       { key: "title", label: "Certification title", type: "text" },
@@ -291,8 +300,8 @@ export const SECTIONS: SectionDefinition[] = [
       { key: "published", label: "Status (Live / Draft)", type: "boolean", help: "Turn on to publish to your live portfolio, turn off to keep as draft." },
       { key: "showCoverImage", label: "Show cover preview", type: "boolean", help: "Show the cover image / PDF preview on the card (Work-style grid)." },
       { key: "credentialUrl", label: "Credential verification link", type: "text", help: "Optional online verification or certificate link" },
-      { key: "fileUrl", label: "Certificate document (Image / PDF)", type: "file", accept: "image/*,application/pdf", help: "Upload certificate image or PDF" },
-      { key: "coverUrl", label: "Cover preview image (optional)", type: "file", accept: "image/*", help: "Optional image shown on the card. Recommended for PDFs so the cover always displays." },
+      { key: "fileUrl", label: "Certificate document (Image / PDF)", type: "file", accept: "image/*,application/pdf", help: "Upload certificate image or PDF. PDF first page is auto-rendered as the card preview." },
+      { key: "coverUrl", label: "Cover preview image (optional)", type: "file", accept: "image/*", help: "Optional override image for the card cover. Leave empty to auto-preview PDFs." },
       { key: "description", label: "Description", type: "textarea", help: "Details about topics covered and skills demonstrated" },
     ],
     items: [

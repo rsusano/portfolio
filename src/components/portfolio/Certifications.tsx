@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -7,16 +7,25 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   X,
   Download,
 } from "lucide-react";
 import { SectionHeader } from "./About";
-import { itemText, useSection } from "@/hooks/use-site-content";
+import { PdfCoverPreview } from "./PdfCoverPreview";
+import { itemText, text, useSection } from "@/hooks/use-site-content";
 import { normalizeExternalUrl } from "@/lib/projects-api";
 
+const DEFAULT_PAGE_SIZE = 6;
+
 export function Certifications() {
+  const sectionRef = useRef<HTMLElement>(null);
   const section = useSection("certifications");
+  const pageSize = clampPageSize(text(section, "cardsPerPage"));
+  const [page, setPage] = useState(0);
+
   const items = section.items.filter((item) => {
     const published = item.published;
     if (published === false || published === "false") return false;
@@ -25,29 +34,93 @@ export function Certifications() {
 
   if (!items || items.length === 0) return null;
 
+  const pageCount = Math.ceil(items.length / pageSize);
+  const currentPage = Math.min(page, Math.max(pageCount - 1, 0));
+  const start = currentPage * pageSize;
+  const visible = items.slice(start, start + pageSize);
+
+  const scrollToSection = () => {
+    if (!sectionRef.current) return;
+    const navOffset = 70;
+    const targetY =
+      sectionRef.current.getBoundingClientRect().top + window.pageYOffset - navOffset;
+    window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+  };
+
+  const handlePageChange = (next: number) => {
+    setPage(next);
+    scrollToSection();
+  };
+
   return (
-    <section id="certifications" className="relative py-14">
+    <section ref={sectionRef} id="certifications" className="relative py-14">
       <SectionHeader {...section.heading!} />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((item, index) => (
-          <CertificationCard key={index} item={item} index={index} />
+        {visible.map((item, i) => (
+          <CertificationCard
+            key={`${start + i}-${itemText(item, "title")}`}
+            item={item}
+            index={start + i}
+          />
         ))}
       </div>
+
+      {pageCount > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-2">
+          <PageArrow
+            label="Previous page"
+            disabled={currentPage === 0}
+            onClick={() => handlePageChange(Math.max(0, currentPage - 1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </PageArrow>
+
+          {Array.from({ length: pageCount }).map((_, k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => handlePageChange(k)}
+              aria-label={`Go to page ${k + 1}`}
+              aria-current={k === currentPage ? "page" : undefined}
+              className={`grid h-9 w-9 place-items-center rounded-full border font-mono text-[12px] transition-all ${
+                k === currentPage
+                  ? "border-lime bg-lime/10 text-lime shadow-[0_0_12px_var(--lime)]"
+                  : "border-border bg-background text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {k + 1}
+            </button>
+          ))}
+
+          <PageArrow
+            label="Next page"
+            disabled={currentPage === pageCount - 1}
+            onClick={() => handlePageChange(Math.min(pageCount - 1, currentPage + 1))}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </PageArrow>
+        </div>
+      )}
     </section>
   );
 }
 
-function isPdfUrl(url: string) {
-  return /\.pdf(\?.*)?$/i.test(url) || url.toLowerCase().includes("application/pdf");
+function clampPageSize(raw: string): number {
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) return DEFAULT_PAGE_SIZE;
+  return Math.min(Math.max(parsed, 1), 12);
 }
 
+function isPdfUrl(url: string) {
+  return /\.pdf(\?|#|$)/i.test(url) || url.toLowerCase().includes("application/pdf");
+}
+
+/** Strict image detection — do not treat every storage URL as an image (PDFs live there too). */
 function isImageUrl(url: string) {
   if (!url || isPdfUrl(url)) return false;
   return (
-    /\.(jpg|jpeg|png|webp|svg|gif|avif)(\?.*)?$/i.test(url) ||
-    url.includes("storage") ||
-    url.includes("portfolio") ||
+    /\.(jpg|jpeg|png|webp|svg|gif|avif)(\?|#|$)/i.test(url) ||
     url.startsWith("data:image/") ||
     url.startsWith("blob:")
   );
@@ -62,6 +135,8 @@ function CertificationCard({
 }) {
   const [showDesc, setShowDesc] = useState(false);
   const [imageReady, setImageReady] = useState(false);
+  const [pdfReady, setPdfReady] = useState(false);
+  const [pdfFailed, setPdfFailed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -84,13 +159,14 @@ function CertificationCard({
     rawShowCover === "true" ||
     rawShowCover === "1";
 
-  const isPdfFile = Boolean(fileUrl && isPdfUrl(fileUrl));
-  // Prefer dedicated cover image; otherwise use the document if it's an image.
+  const looksLikePdf = Boolean(fileUrl && isPdfUrl(fileUrl));
+  // Prefer dedicated cover image; otherwise use the document if it's clearly an image.
   const previewImageSrc = coverUrl || (fileUrl && isImageUrl(fileUrl) ? fileUrl : "");
   const hasPreviewImage = Boolean(previewImageSrc);
-  const showPdfCover = Boolean(showCover && isPdfFile && !hasPreviewImage && fileUrl);
-  const showImageCover = Boolean(showCover && hasPreviewImage && imageReady);
-  const showCoverArea = showImageCover || showPdfCover;
+  // Auto-render PDF first page when no cover image override is set
+  const usePdfPreview = Boolean(
+    showCover && fileUrl && !hasPreviewImage && (looksLikePdf || (!isImageUrl(fileUrl) && fileUrl)),
+  );
 
   useEffect(() => {
     if (!previewImageSrc) {
@@ -103,6 +179,11 @@ function CertificationCard({
     img.onload = () => setImageReady(true);
     img.onerror = () => setImageReady(false);
   }, [previewImageSrc]);
+
+  useEffect(() => {
+    setPdfReady(false);
+    setPdfFailed(false);
+  }, [fileUrl]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -118,6 +199,11 @@ function CertificationCard({
     };
   }, [isFullscreen]);
 
+  const showImageCover = Boolean(showCover && hasPreviewImage && imageReady);
+  const showPdfCover = Boolean(usePdfPreview && !pdfFailed);
+  const showCoverArea = showImageCover || showPdfCover || (showCover && usePdfPreview);
+  const isPdfDoc = looksLikePdf || (usePdfPreview && pdfReady);
+
   const openPreview = () => {
     if (fileUrl || previewImageSrc) setIsFullscreen(true);
   };
@@ -128,10 +214,9 @@ function CertificationCard({
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{ delay: index * 0.04 }}
+        transition={{ delay: Math.min(index % 6, 5) * 0.04 }}
         className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-all hover:-translate-y-0.5 hover:border-lime/60"
       >
-        {/* Cover — same aspect ratio language as Work cards */}
         {showCoverArea ? (
           <div
             onClick={openPreview}
@@ -152,28 +237,26 @@ function CertificationCard({
                 alt={title || "Certificate"}
                 className="h-full w-full object-cover object-top transition-transform duration-500 group-hover/cover:scale-105"
               />
+            ) : usePdfPreview && fileUrl ? (
+              <PdfCoverPreview
+                url={fileUrl}
+                alt={title || "PDF certificate"}
+                className="transition-transform duration-500 group-hover/cover:scale-105"
+                onReady={() => setPdfReady(true)}
+                onError={() => setPdfFailed(true)}
+              />
             ) : (
-              <>
-                {/* PDF first-page preview */}
-                <iframe
-                  src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH&page=1`}
-                  title={title || "PDF certificate preview"}
-                  className="pointer-events-none absolute inset-0 h-[140%] w-full border-0 bg-white origin-top scale-[1] translate-y-0"
-                  loading="lazy"
-                />
-                {/* Soft fallback if browser can't paint the PDF iframe */}
-                <div className="pointer-events-none absolute inset-0 -z-10 flex flex-col items-center justify-center gap-2 bg-secondary/80 text-lime">
-                  <FileText className="h-10 w-10" />
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    PDF Certificate
-                  </span>
-                </div>
-              </>
+              <div className="flex h-full w-full flex-col items-center justify-center text-lime">
+                <Award className="h-10 w-10" />
+                <span className="mt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                  CERT
+                </span>
+              </div>
             )}
 
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover/cover:opacity-100" />
-            <span className="absolute bottom-3 left-3 translate-y-2 rounded-full border border-lime/40 bg-ink/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-lime opacity-0 backdrop-blur-sm transition-all duration-300 group-hover/cover:translate-y-0 group-hover/cover:opacity-100">
-              {isPdfFile ? "View PDF ↗" : "Click to enlarge ↗"}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover/cover:opacity-100" />
+            <span className="pointer-events-none absolute bottom-3 left-3 translate-y-2 rounded-full border border-lime/40 bg-ink/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-lime opacity-0 backdrop-blur-sm transition-all duration-300 group-hover/cover:translate-y-0 group-hover/cover:opacity-100">
+              {isPdfDoc || looksLikePdf ? "View PDF ↗" : "Click to enlarge ↗"}
             </span>
           </div>
         ) : (
@@ -181,7 +264,7 @@ function CertificationCard({
             <div className="flex flex-col items-center justify-center text-lime">
               <Award className="h-10 w-10 transition-transform group-hover:scale-110" />
               <span className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                {isPdfFile ? "PDF" : "CERT"}
+                {looksLikePdf ? "PDF" : "CERT"}
               </span>
             </div>
           </div>
@@ -233,7 +316,7 @@ function CertificationCard({
             ) : null}
 
             {fileUrl ? (
-              isPdfFile ? (
+              looksLikePdf || usePdfPreview ? (
                 <button
                   type="button"
                   onClick={openPreview}
@@ -340,7 +423,7 @@ function CertificationCard({
                   className="flex flex-1 w-full items-center justify-center overflow-hidden py-3"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {isPdfFile && fileUrl ? (
+                  {looksLikePdf && fileUrl ? (
                     <iframe
                       src={`${fileUrl}#toolbar=1&navpanes=0&view=FitH`}
                       title={title || "PDF certificate"}
@@ -375,5 +458,29 @@ function CertificationCard({
           document.body,
         )}
     </>
+  );
+}
+
+function PageArrow({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="grid h-9 w-9 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-lime hover:text-lime disabled:pointer-events-none disabled:opacity-30"
+    >
+      {children}
+    </button>
   );
 }
