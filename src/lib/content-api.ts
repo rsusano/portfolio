@@ -3,9 +3,11 @@ import {
   SECTIONS,
   getDefinition,
   isSidebarSection,
+  normalizeHeroPhrases,
   type Heading,
   type ItemData,
   type SectionDefinition,
+  type SettingValue,
 } from "@/data/site-content";
 
 export type SectionRow = {
@@ -13,7 +15,7 @@ export type SectionRow = {
   position: number;
   is_visible: boolean;
   heading: Heading | null;
-  settings: Record<string, string | string[]>;
+  settings: Record<string, SettingValue>;
 };
 
 export type SectionItemRow = {
@@ -30,7 +32,7 @@ export type ResolvedSection = {
   position: number;
   isVisible: boolean;
   heading: Heading | null;
-  settings: Record<string, string | string[]>;
+  settings: Record<string, SettingValue>;
   items: ItemData[];
 };
 
@@ -46,7 +48,7 @@ function resolve(
     isVisible: row?.is_visible ?? true,
     heading: row?.heading ?? definition.heading,
     // Spread defaults first so fields added in code appear without a migration.
-    settings: { ...definition.settings, ...(row?.settings ?? {}) },
+    settings: resolveSettings(definition, row),
     // Once a section has been saved the database owns its list, including an
     // intentionally empty one. Only unsaved sections fall back to defaults.
     items: row
@@ -56,6 +58,25 @@ function resolve(
           .map((i) => i.data)
       : definition.items,
   };
+}
+
+function resolveSettings(
+  definition: SectionDefinition,
+  row: SectionRow | undefined,
+): Record<string, SettingValue> {
+  const settings: Record<string, SettingValue> = {
+    ...definition.settings,
+    ...(row?.settings ?? {}),
+  };
+  if (definition.key === "hero") {
+    // Prefer a saved phrase list. Otherwise rebuild pairs from the old word list
+    // so a live hero keeps its current words and each one gets a matching accent.
+    settings.phrases = normalizeHeroPhrases(
+      row?.settings as Record<string, unknown> | undefined,
+      definition.settings,
+    );
+  }
+  return settings;
 }
 
 /** Defaults only — used for the first server render and as the safety net. */

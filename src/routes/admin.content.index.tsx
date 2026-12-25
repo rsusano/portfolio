@@ -63,7 +63,14 @@ import {
   postToPreview,
   type PreviewMessage,
 } from "@/lib/preview-bridge";
-import { isSidebarSection, type Field, type Heading, type ItemData } from "@/data/site-content";
+import {
+  isSidebarSection,
+  type Field,
+  type Heading,
+  type HeroPhrase,
+  type ItemData,
+  type SettingValue,
+} from "@/data/site-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -527,13 +534,14 @@ function SettingsPanel({
               key={field.key}
               field={field}
               value={openItem.data[field.key]}
-              onChange={(value) =>
+              onChange={(value) => {
+                if (!isItemValue(value)) return;
                 setItems(
                   draft.itemRows.map((row, i) =>
                     i === index ? { ...row, data: { ...row.data, [field.key]: value } } : row,
                   ),
-                )
-              }
+                );
+              }}
             />
           ))}
 
@@ -1223,17 +1231,118 @@ function HeadingFields({
   );
 }
 
+function isItemValue(value: SettingValue): value is string | string[] {
+  return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
+}
+
+function asPhrases(value: SettingValue | undefined): HeroPhrase[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry): entry is HeroPhrase =>
+      !!entry &&
+      typeof entry === "object" &&
+      typeof entry.accent === "string" &&
+      typeof entry.word === "string",
+  );
+}
+
+function PhrasesInput({
+  label,
+  help,
+  value,
+  onChange,
+}: {
+  label: string;
+  help?: string;
+  value: HeroPhrase[];
+  onChange: (value: HeroPhrase[]) => void;
+}) {
+  const update = (index: number, patch: Partial<HeroPhrase>) =>
+    onChange(value.map((phrase, i) => (i === index ? { ...phrase, ...patch } : phrase)));
+
+  const move = (index: number, direction: -1 | 1) => {
+    const next = index + direction;
+    if (next < 0 || next >= value.length) return;
+    const copy = [...value];
+    const [phrase] = copy.splice(index, 1);
+    copy.splice(next, 0, phrase);
+    onChange(copy);
+  };
+
+  return (
+    <Labelled label={label} help={help}>
+      <div className="space-y-2">
+        {value.map((phrase, index) => (
+          <div key={index} className="space-y-1.5 rounded-md border border-border p-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                Phrase {index + 1}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  className="px-1 text-[10px] text-muted-foreground hover:text-foreground disabled:opacity-40"
+                  disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                >
+                  Up
+                </button>
+                <button
+                  type="button"
+                  className="px-1 text-[10px] text-muted-foreground hover:text-foreground disabled:opacity-40"
+                  disabled={index === value.length - 1}
+                  onClick={() => move(index, 1)}
+                >
+                  Down
+                </button>
+                <button
+                  type="button"
+                  className="px-1 text-muted-foreground hover:text-destructive"
+                  onClick={() => onChange(value.filter((_, i) => i !== index))}
+                  aria-label={`Remove phrase ${index + 1}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+            <Input
+              value={phrase.accent}
+              placeholder="Accent, e.g. high-converting"
+              onChange={(e) => update(index, { accent: e.target.value })}
+            />
+            <Input
+              value={phrase.word}
+              placeholder="Typing word, e.g. Shopify Stores"
+              onChange={(e) => update(index, { word: e.target.value })}
+            />
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={() => onChange([...value, { accent: "", word: "" }])}
+        >
+          <Plus />
+          Add phrase
+        </Button>
+      </div>
+    </Labelled>
+  );
+}
+
 function FieldInput({
   field,
   value,
   onChange,
 }: {
   field: Field;
-  value: string | string[] | undefined;
-  onChange: (value: string | string[]) => void;
+  value: SettingValue | undefined;
+  onChange: (value: SettingValue) => void;
 }) {
   if (field.type === "list") {
-    const lines = Array.isArray(value) ? value : [];
+    const lines = Array.isArray(value) && value.every((entry) => typeof entry === "string") ? value : [];
     return (
       <Labelled label={field.label} help={field.help ?? "One per line."}>
         <Textarea
@@ -1249,6 +1358,17 @@ function FieldInput({
           }
         />
       </Labelled>
+    );
+  }
+
+  if (field.type === "phrases") {
+    return (
+      <PhrasesInput
+        label={field.label}
+        help={field.help}
+        value={asPhrases(value)}
+        onChange={onChange}
+      />
     );
   }
 

@@ -1,33 +1,49 @@
-import { useEffect, useState } from "react";
-import { itemText, list, text, useSection } from "@/hooks/use-site-content";
+import { useEffect, useMemo, useState } from "react";
+import { itemText, phrases, text, useSection } from "@/hooks/use-site-content";
 import { RichText } from "@/components/ui/rich-text";
 
 export function Hero() {
   const section = useSection("hero");
-  const rotator = list(section, "rotator");
+  const rotator = useMemo(() => phrases(section), [section]);
+  const phraseKey = useMemo(
+    () => rotator.map((phrase) => `${phrase.accent}\t${phrase.word}`).join("\n"),
+    [rotator],
+  );
   const [i, setI] = useState(0);
   const [txt, setTxt] = useState("");
   const [del, setDel] = useState(false);
+  const current = rotator.length ? rotator[i % rotator.length] : undefined;
+
+  useEffect(() => {
+    setI(0);
+    setTxt("");
+    setDel(false);
+  }, [phraseKey]);
 
   useEffect(() => {
     if (!rotator.length) return;
-    const word = rotator[i % rotator.length] ?? "";
+    const word = rotator[i % rotator.length]?.word ?? "";
+
+    // Hold the finished word, then start deleting. Checked here so a re-render
+    // cannot cancel the pause and leave the headline stuck on one phrase.
+    if (!del && txt === word) {
+      const pause = setTimeout(() => setDel(true), 1400);
+      return () => clearTimeout(pause);
+    }
+
+    // The line is empty, so the accent can change with the next phrase.
+    if (del && txt === "") {
+      setDel(false);
+      setI((currentIndex) => (currentIndex + 1) % rotator.length);
+      return;
+    }
+
     const speed = del ? 45 : 90;
     const t = setTimeout(() => {
-      if (!del) {
-        setTxt(word.slice(0, txt.length + 1));
-        if (txt.length + 1 === word.length) setTimeout(() => setDel(true), 1400);
-      } else {
-        setTxt(word.slice(0, txt.length - 1));
-        if (txt.length - 1 === 0) {
-          setDel(false);
-          setI((i + 1) % rotator.length);
-        }
-      }
+      setTxt(del ? txt.slice(0, -1) : word.slice(0, txt.length + 1));
     }, speed);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txt, del, i, rotator.length]);
+  }, [txt, del, i, rotator, phraseKey]);
 
   return (
     <section id="top" className="relative overflow-hidden pt-20 pb-14 lg:pt-16">
@@ -57,7 +73,7 @@ export function Hero() {
             >
               {text(section, "headlineLead")}{" "}
               <span className="font-display italic text-lime text-glow">
-                {text(section, "headlineAccent")}
+                {current?.accent ?? ""}
               </span>
               <br />
               <span className="inline-flex items-baseline whitespace-nowrap">

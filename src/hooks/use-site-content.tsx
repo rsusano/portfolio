@@ -198,7 +198,22 @@ export function text(section: ResolvedSection, key: string, fallback = ""): stri
 /** Read a settings value as a list of strings. */
 export function list(section: ResolvedSection, key: string): string[] {
   const value = section.settings[key];
-  return Array.isArray(value) ? value : [];
+  return Array.isArray(value) && value.every((entry) => typeof entry === "string")
+    ? value
+    : [];
+}
+
+/** Read the hero phrase pairs, ignoring any leftover plain-string lists. */
+export function phrases(section: ResolvedSection): Array<{ accent: string; word: string }> {
+  const value = section.settings.phrases;
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry): entry is { accent: string; word: string } =>
+      !!entry &&
+      typeof entry === "object" &&
+      typeof entry.accent === "string" &&
+      typeof entry.word === "string",
+  );
 }
 
 /** Read a field from a repeatable item as a string. */

@@ -44,6 +44,7 @@ export type FieldType =
   | "textarea"
   | "richtext"
   | "list"
+  | "phrases"
   | "number"
   | "select"
   | "boolean"
@@ -77,6 +78,78 @@ export type Heading = {
 
 export type ItemData = Record<string, string | string[]>;
 
+/** One hero line: the italic accent, then the word that types after >_. */
+export type HeroPhrase = {
+  accent: string;
+  word: string;
+};
+
+export type SettingValue = string | string[] | HeroPhrase[];
+
+/**
+ * Default hero phrases. Each accent is chosen so the full line still reads
+ * naturally with the word that types underneath it.
+ */
+export const DEFAULT_HERO_PHRASES: HeroPhrase[] = [
+  { accent: "high-converting", word: "Shopify Stores" },
+  { accent: "pixel-perfect", word: "Custom Themes" },
+  { accent: "high-converting", word: "Sales Funnels" },
+  { accent: "high-converting", word: "Landing Pages" },
+  { accent: "conversion-led", word: "CRO Strategies" },
+  { accent: "custom", word: "Custom Sections" },
+  { accent: "custom", word: "API Integrations" },
+  { accent: "faster", word: "Optimized Speed" },
+];
+
+const DEFAULT_ACCENT_BY_WORD = new Map(
+  DEFAULT_HERO_PHRASES.map((phrase) => [phrase.word.toLowerCase(), phrase.accent]),
+);
+
+function isHeroPhrase(value: unknown): value is HeroPhrase {
+  if (!value || typeof value !== "object") return false;
+  const phrase = value as HeroPhrase;
+  return typeof phrase.accent === "string" && typeof phrase.word === "string";
+}
+
+/**
+ * Read hero phrases from saved settings.
+ *
+ * Older rows stored one accent plus a plain word list. Those words are paired
+ * with a matching accent when we know one, otherwise the saved accent.
+ */
+export function normalizeHeroPhrases(
+  saved: Record<string, unknown> | undefined,
+  defaults: Record<string, SettingValue>,
+): HeroPhrase[] {
+  if (saved && Array.isArray(saved.phrases)) {
+    return saved.phrases.filter(isHeroPhrase).map((phrase) => ({
+      accent: phrase.accent,
+      word: phrase.word,
+    }));
+  }
+
+  const fallbackAccent =
+    typeof saved?.headlineAccent === "string" && saved.headlineAccent
+      ? saved.headlineAccent
+      : typeof defaults.headlineAccent === "string"
+        ? defaults.headlineAccent
+        : "high-converting";
+
+  const words = Array.isArray(saved?.rotator)
+    ? saved.rotator.filter((word): word is string => typeof word === "string" && word.trim() !== "")
+    : null;
+
+  if (words) {
+    return words.map((word) => ({
+      word,
+      accent: DEFAULT_ACCENT_BY_WORD.get(word.toLowerCase()) ?? fallbackAccent,
+    }));
+  }
+
+  const fallback = defaults.phrases;
+  return Array.isArray(fallback) ? fallback.filter(isHeroPhrase) : DEFAULT_HERO_PHRASES;
+}
+
 export type SectionDefinition = {
   key: SectionKey;
   label: string;
@@ -87,7 +160,7 @@ export type SectionDefinition = {
   /** Hero draws its own headline, so it has no standard section header. */
   heading: Heading | null;
   settingsFields: Field[];
-  settings: Record<string, string | string[]>;
+  settings: Record<string, SettingValue>;
   /** Null when a section has no repeatable list. */
   itemLabel: string | null;
   itemFields: Field[];
@@ -324,18 +397,12 @@ export const SECTIONS: SectionDefinition[] = [
     settingsFields: [
       { key: "badge", label: "Badge", type: "text", help: "The small pill above the headline." },
       { key: "headlineLead", label: "Headline start", type: "text" },
-      {
-        key: "headlineAccent",
-        label: "Headline accent",
-        type: "text",
-        help: "Shown in italic green.",
-      },
       { key: "description", label: "Intro paragraph", type: "richtext" },
       {
-        key: "rotator",
-        label: "Typing words",
-        type: "list",
-        help: "Cycled one at a time after the >_ prompt.",
+        key: "phrases",
+        label: "Typing phrases",
+        type: "phrases",
+        help: "Each phrase has an italic accent and the word that types after >_. The accent changes when that word finishes.",
       },
       { key: "ctaPrimaryLabel", label: "Primary button", type: "text" },
       { key: "ctaPrimaryHref", label: "Primary button link", type: "text" },
@@ -345,19 +412,9 @@ export const SECTIONS: SectionDefinition[] = [
     settings: {
       badge: "v1.0 · Shopify Partner · Based in the Philippines",
       headlineLead: "I build",
-      headlineAccent: "high-converting",
       description:
         "Hi, I’m <strong>Rafael</strong>. I help Shopify brands turn traffic into paying customers through conversion-focused development, optimized funnels, strategic UX improvements, and technical SEO that drives long-term organic growth.",
-      rotator: [
-        "Shopify Stores",
-        "Custom Themes",
-        "Sales Funnels",
-        "Landing Pages",
-        "CRO Strategies",
-        "Custom Sections",
-        "API Integrations",
-        "Optimized Speed",
-      ],
+      phrases: DEFAULT_HERO_PHRASES,
       ctaPrimaryLabel: "Start a project",
       ctaPrimaryHref: "#contact",
       ctaSecondaryLabel: "See what I've built",
