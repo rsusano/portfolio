@@ -331,18 +331,28 @@ function HomepageEditor() {
           </DndContext>
         </aside>
 
-        <main className="flex min-w-0 flex-1 justify-center overflow-auto bg-secondary/40 p-4">
+        <main className="flex min-w-0 flex-1 justify-center overflow-auto bg-secondary/40">
           <div ref={previewHost} className="flex h-full w-full justify-center">
             {(() => {
-              const frameWidth = device === "mobile" ? 390 : PREVIEW_DESKTOP_WIDTH;
+              // Desktop preview fills the pane. Below 1280px we keep a 1280
+              // canvas so lg/xl layouts stay intact, then scale it down to fit.
+              const desktopWidth = Math.max(previewHostWidth, PREVIEW_DESKTOP_WIDTH);
+              const frameWidth = device === "mobile" ? 390 : desktopWidth;
               const scale =
-                device === "desktop" && previewHostWidth > 0
-                  ? Math.min(1, previewHostWidth / PREVIEW_DESKTOP_WIDTH)
+                device === "desktop" &&
+                previewHostWidth > 0 &&
+                previewHostWidth < PREVIEW_DESKTOP_WIDTH
+                  ? previewHostWidth / PREVIEW_DESKTOP_WIDTH
                   : 1;
+              const scaled = scale < 1;
               return (
                 <div
-                  className="h-full overflow-hidden rounded-lg border border-border bg-background shadow-sm"
-                  style={{ width: frameWidth * scale }}
+                  className={`h-full overflow-hidden bg-background ${
+                    device === "mobile"
+                      ? "rounded-lg border border-border shadow-sm"
+                      : "w-full"
+                  }`}
+                  style={device === "mobile" ? { width: frameWidth } : undefined}
                 >
                   <iframe
                     key={device}
@@ -352,8 +362,8 @@ function HomepageEditor() {
                     className="border-0"
                     style={{
                       width: frameWidth,
-                      height: scale < 1 ? `${100 / scale}%` : "100%",
-                      transform: scale < 1 ? `scale(${scale})` : undefined,
+                      height: scaled ? `${100 / scale}%` : "100%",
+                      transform: scaled ? `scale(${scale})` : undefined,
                       transformOrigin: "top left",
                     }}
                   />
