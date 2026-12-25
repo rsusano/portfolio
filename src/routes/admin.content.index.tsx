@@ -57,8 +57,13 @@ import {
   type MediaRow,
   type ProjectRow,
 } from "@/lib/projects-api";
-import { PREVIEW_FLAG, postToPreview, type PreviewMessage } from "@/lib/preview-bridge";
-import type { Field, Heading, ItemData } from "@/data/site-content";
+import {
+  PREVIEW_DEVICE,
+  PREVIEW_FLAG,
+  postToPreview,
+  type PreviewMessage,
+} from "@/lib/preview-bridge";
+import { isSidebarSection, type Field, type Heading, type ItemData } from "@/data/site-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,6 +79,8 @@ export const Route = createFileRoute("/admin/content/")({
 
 type Device = "desktop" | "mobile";
 
+const PREVIEW_DESKTOP_WIDTH = 1280;
+
 function HomepageEditor() {
   const [drafts, setDrafts] = useState<DraftSection[]>([]);
   const [projects, setProjects] = useState<ProjectRow[]>([]);
@@ -87,7 +94,9 @@ function HomepageEditor() {
   const [device, setDevice] = useState<Device>("desktop");
 
   const frame = useRef<HTMLIFrameElement>(null);
+  const previewHost = useRef<HTMLDivElement>(null);
   const previewReady = useRef(false);
+  const [previewHostWidth, setPreviewHostWidth] = useState(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -148,6 +157,21 @@ function HomepageEditor() {
     postToPreview(frame.current, { type: "portfolio:select", key: selectedKey });
   }, [selectedKey]);
 
+  useEffect(() => {
+    previewReady.current = false;
+  }, [device]);
+
+  useEffect(() => {
+    if (loading) return;
+    const host = previewHost.current;
+    if (!host) return;
+    const update = () => setPreviewHostWidth(host.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [loading]);
+
   const patch = (key: string, changes: Partial<DraftSection>) => {
     setDrafts((rows) => rows.map((r) => (r.key === key ? { ...r, ...changes } : r)));
     setDirty(true);
@@ -155,6 +179,9 @@ function HomepageEditor() {
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
+    const activeSidebar = isSidebarSection(String(active.id));
+    const overSidebar = isSidebarSection(String(over.id));
+    if (activeSidebar !== overSidebar) return;
     setDrafts((rows) =>
       arrayMove(
         rows,
@@ -246,48 +273,93 @@ function HomepageEditor() {
 
       <div className="flex min-h-0 flex-1">
         <aside className="w-60 shrink-0 overflow-y-auto border-r border-border p-2">
-          <p className="px-2 pb-2 pt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Sections
-          </p>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
             modifiers={[restrictToVerticalAxis, restrictToParentElement]}
             onDragEnd={onDragEnd}
           >
+            <p className="px-2 pb-2 pt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              Profile panel
+            </p>
             <SortableContext
-              items={drafts.map((d) => d.key)}
+              items={drafts.filter((d) => isSidebarSection(d.key)).map((d) => d.key)}
               strategy={verticalListSortingStrategy}
             >
               <div className="space-y-0.5">
-                {drafts.map((draft) => (
-                  <SectionRow
-                    key={draft.key}
-                    draft={draft}
-                    active={draft.key === selectedKey}
-                    onSelect={() => {
-                      setSelectedKey(draft.key);
-                      setOpenItemId(null);
-                    }}
-                    onToggle={() => patch(draft.key, { isVisible: !draft.isVisible })}
-                  />
-                ))}
+                {drafts
+                  .filter((d) => isSidebarSection(d.key))
+                  .map((draft) => (
+                    <SectionRow
+                      key={draft.key}
+                      draft={draft}
+                      active={draft.key === selectedKey}
+                      onSelect={() => {
+                        setSelectedKey(draft.key);
+                        setOpenItemId(null);
+                      }}
+                      onToggle={() => patch(draft.key, { isVisible: !draft.isVisible })}
+                    />
+                  ))}
+              </div>
+            </SortableContext>
+
+            <p className="px-2 pb-2 pt-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              Page sections
+            </p>
+            <SortableContext
+              items={drafts.filter((d) => !isSidebarSection(d.key)).map((d) => d.key)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-0.5">
+                {drafts
+                  .filter((d) => !isSidebarSection(d.key))
+                  .map((draft) => (
+                    <SectionRow
+                      key={draft.key}
+                      draft={draft}
+                      active={draft.key === selectedKey}
+                      onSelect={() => {
+                        setSelectedKey(draft.key);
+                        setOpenItemId(null);
+                      }}
+                      onToggle={() => patch(draft.key, { isVisible: !draft.isVisible })}
+                    />
+                  ))}
               </div>
             </SortableContext>
           </DndContext>
         </aside>
 
         <main className="flex min-w-0 flex-1 justify-center overflow-auto bg-secondary/40 p-4">
-          <div
-            className="h-full overflow-hidden rounded-lg border border-border bg-background shadow-sm transition-all"
-            style={{ width: device === "mobile" ? 390 : "100%" }}
-          >
-            <iframe
-              ref={frame}
-              src={`/?${PREVIEW_FLAG}=1`}
-              title="Homepage preview"
-              className="h-full w-full"
-            />
+          <div ref={previewHost} className="flex h-full w-full justify-center">
+            {(() => {
+              const frameWidth = device === "mobile" ? 390 : PREVIEW_DESKTOP_WIDTH;
+              const scale =
+                device === "desktop" && previewHostWidth > 0
+                  ? Math.min(1, previewHostWidth / PREVIEW_DESKTOP_WIDTH)
+                  : 1;
+              return (
+                <div
+                  className="h-full overflow-hidden rounded-lg border border-border bg-background shadow-sm"
+                  style={{ width: frameWidth * scale }}
+                >
+                  <iframe
+                    key={device}
+                    ref={frame}
+                    src={`/?${PREVIEW_FLAG}=1&${PREVIEW_DEVICE}=${device}`}
+                    title="Homepage preview"
+                    className="border-0"
+                    style={{
+                      width: frameWidth,
+                      height: scale < 1 ? `${100 / scale}%` : "100%",
+                      transform: scale < 1 ? `scale(${scale})` : undefined,
+                      transformOrigin: "top left",
+                    }}
+                  />
+                </div>
+              );
+            })()}
           </div>
         </main>
 
@@ -1274,7 +1346,8 @@ function FileInputField({
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadFile(file, "certifications");
+      const folder = field.accept?.includes("pdf") ? "certifications" : "profile";
+      const url = await uploadFile(file, folder);
       onChange(url);
       toast.success("File uploaded successfully");
     } catch (err) {

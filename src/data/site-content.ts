@@ -12,6 +12,11 @@
  */
 
 export type SectionKey =
+  | "profile"
+  | "languages"
+  | "expertise"
+  | "sidebarStack"
+  | "socials"
   | "hero"
   | "about"
   | "services"
@@ -21,6 +26,18 @@ export type SectionKey =
   | "reviews"
   | "stack"
   | "contact";
+
+export const SIDEBAR_SECTION_KEYS: SectionKey[] = [
+  "profile",
+  "languages",
+  "expertise",
+  "sidebarStack",
+  "socials",
+];
+
+export function isSidebarSection(key: string): boolean {
+  return (SIDEBAR_SECTION_KEYS as string[]).includes(key);
+}
 
 export type FieldType =
   | "text"
@@ -65,6 +82,8 @@ export type SectionDefinition = {
   label: string;
   description: string;
   position: number;
+  /** Sidebar blocks live on the left profile panel, not the main page column. */
+  group?: "sidebar" | "page";
   /** Hero draws its own headline, so it has no standard section header. */
   heading: Heading | null;
   settingsFields: Field[];
@@ -81,6 +100,221 @@ export type SectionDefinition = {
 };
 
 export const SECTIONS: SectionDefinition[] = [
+  {
+    key: "profile",
+    label: "Profile",
+    description: "Left panel header, photo, name, title, facts and call-to-action.",
+    position: -5,
+    group: "sidebar",
+    heading: null,
+    settingsFields: [
+      { key: "brand", label: "Brand name", type: "text", help: "Shown before the accent, e.g. rsusano" },
+      { key: "brandAccent", label: "Brand accent", type: "text", help: "Shown in the lighter color, e.g. .dev" },
+      { key: "versionLabel", label: "Version label", type: "text", help: "Top-right label, e.g. v1 · 2026" },
+      {
+        key: "photoUrl",
+        label: "Profile photo",
+        type: "file",
+        accept: "image/*",
+        help: "Upload a square photo, or paste an image URL.",
+      },
+      { key: "name", label: "Full name", type: "text" },
+      { key: "titleLine1", label: "Title line 1", type: "text" },
+      { key: "titleLine2", label: "Title line 2", type: "text" },
+      { key: "showOnlineDot", label: "Show online status dot", type: "boolean" },
+      { key: "ctaLabel", label: "Button label", type: "text" },
+      { key: "ctaHref", label: "Button link", type: "text", help: "e.g. #contact" },
+      { key: "footerText", label: "Footer text", type: "text", help: "Shown after the copyright year." },
+    ],
+    settings: {
+      brand: "rsusano",
+      brandAccent: ".dev",
+      versionLabel: "v1 · 2026",
+      photoUrl: "https://avatars.githubusercontent.com/u/75257294?v=4",
+      name: "Rafael Susano",
+      titleLine1: "Full Stack Shopify Developer",
+      titleLine2: "Shopify Expert · Funnels & CRO Expert",
+      showOnlineDot: "true",
+      ctaLabel: "Available for work",
+      ctaHref: "#contact",
+      footerText: "rsusano · Shopify Partner",
+    },
+    itemLabel: "Fact",
+    itemFields: [
+      { key: "label", label: "Label", type: "text" },
+      { key: "value", label: "Value", type: "text" },
+      {
+        key: "icon",
+        label: "Icon",
+        type: "select",
+        options: [
+          { label: "Location", value: "mapPin" },
+          { label: "Globe / timezone", value: "globe" },
+          { label: "Mail", value: "mail" },
+          { label: "Clock", value: "clock" },
+        ],
+      },
+    ],
+    items: [
+      { label: "Residence", value: "Philippines", icon: "mapPin" },
+      { label: "Timezone", value: "GMT+8", icon: "globe" },
+      { label: "Contact", value: "EN · FIL", icon: "mail" },
+    ],
+  },
+  {
+    key: "languages",
+    label: "Languages",
+    description: "Spoken languages and proficiency bars on the left panel.",
+    position: -4,
+    group: "sidebar",
+    heading: null,
+    settingsFields: [
+      { key: "heading", label: "Section label", type: "text", help: "e.g. // languages" },
+    ],
+    settings: { heading: "// languages" },
+    itemLabel: "Language",
+    itemFields: [
+      { key: "name", label: "Language", type: "text" },
+      { key: "pct", label: "Proficiency %", type: "number", min: 0, max: 100 },
+    ],
+    items: [
+      { name: "English", pct: "95" },
+      { name: "Filipino", pct: "100" },
+    ],
+  },
+  {
+    key: "expertise",
+    label: "Expertise",
+    description: "Skill bars with color and percentage on the left panel.",
+    position: -3,
+    group: "sidebar",
+    heading: null,
+    settingsFields: [
+      { key: "heading", label: "Section label", type: "text", help: "e.g. // expertise" },
+    ],
+    settings: { heading: "// expertise" },
+    itemLabel: "Skill",
+    itemFields: [
+      { key: "name", label: "Skill name", type: "text" },
+      { key: "pct", label: "Level %", type: "number", min: 0, max: 100 },
+      { key: "color", label: "Color", type: "text", help: "Hex color, e.g. #95BF47" },
+    ],
+    items: [
+      { name: "Shopify / Liquid", pct: "95", color: "#95BF47" },
+      { name: "HTML / CSS", pct: "92", color: "#E34F26" },
+      { name: "JavaScript", pct: "88", color: "#F7DF1E" },
+      { name: "Funnel Building", pct: "90", color: "#00B4D8" },
+      { name: "CRO Expert", pct: "92", color: "#A3E635" },
+      { name: "Landing Pages", pct: "93", color: "#5391FE" },
+      { name: "WordPress / Woo", pct: "82", color: "#21759B" },
+      { name: "React", pct: "78", color: "#61DAFB" },
+      { name: "TypeScript", pct: "72", color: "#3178C6" },
+      { name: "Node.js", pct: "68", color: "#5FA04E" },
+      { name: "Figma / Design", pct: "75", color: "#F24E1E" },
+    ],
+  },
+  {
+    key: "sidebarStack",
+    label: "Profile tech stack",
+    description: "Icon grid of tools shown on the left profile panel.",
+    position: -2,
+    group: "sidebar",
+    heading: null,
+    settingsFields: [
+      { key: "heading", label: "Section label", type: "text", help: "e.g. // tech stack" },
+    ],
+    settings: { heading: "// tech stack" },
+    itemLabel: "Tool",
+    itemFields: [
+      { key: "name", label: "Name", type: "text" },
+      { key: "color", label: "Icon color", type: "text", help: "Hex color, e.g. #95BF47" },
+      {
+        key: "icon",
+        label: "Icon",
+        type: "select",
+        options: [
+          { label: "Shopify / Liquid", value: "shopify" },
+          { label: "HTML5", value: "html5" },
+          { label: "CSS3", value: "css" },
+          { label: "JavaScript", value: "javascript" },
+          { label: "TypeScript", value: "typescript" },
+          { label: "React", value: "react" },
+          { label: "Tailwind", value: "tailwind" },
+          { label: "Node.js", value: "nodejs" },
+          { label: "WordPress", value: "wordpress" },
+          { label: "WooCommerce", value: "woo" },
+          { label: "Figma", value: "figma" },
+          { label: "Git", value: "git" },
+          { label: "PageFly / builders", value: "layers" },
+          { label: "Klaviyo / email", value: "mail" },
+          { label: "Photoshop / image", value: "image" },
+        ],
+      },
+      {
+        key: "imageUrl",
+        label: "Custom icon image",
+        type: "file",
+        accept: "image/*",
+        help: "Optional. Overrides the selected icon.",
+      },
+    ],
+    items: [
+      { name: "Shopify", color: "#95BF47", icon: "shopify", imageUrl: "" },
+      { name: "Liquid", color: "#004C3F", icon: "shopify", imageUrl: "" },
+      { name: "HTML5", color: "#E34F26", icon: "html5", imageUrl: "" },
+      { name: "CSS3", color: "#1572B6", icon: "css", imageUrl: "" },
+      { name: "JavaScript", color: "#F7DF1E", icon: "javascript", imageUrl: "" },
+      { name: "TypeScript", color: "#3178C6", icon: "typescript", imageUrl: "" },
+      { name: "React", color: "#61DAFB", icon: "react", imageUrl: "" },
+      { name: "Tailwind", color: "#38BDF8", icon: "tailwind", imageUrl: "" },
+      { name: "Node.js", color: "#5FA04E", icon: "nodejs", imageUrl: "" },
+      { name: "WordPress", color: "#21759B", icon: "wordpress", imageUrl: "" },
+      { name: "WooCommerce", color: "#7F54B3", icon: "woo", imageUrl: "" },
+      { name: "PageFly", color: "#FF5C35", icon: "layers", imageUrl: "" },
+      { name: "Klaviyo", color: "#95BF47", icon: "mail", imageUrl: "" },
+      { name: "Figma", color: "#F24E1E", icon: "figma", imageUrl: "" },
+      { name: "Photoshop", color: "#31A8FF", icon: "image", imageUrl: "" },
+      { name: "Git", color: "#F05032", icon: "git", imageUrl: "" },
+    ],
+  },
+  {
+    key: "socials",
+    label: "Find me",
+    description: "Social and contact links on the left profile panel.",
+    position: -1,
+    group: "sidebar",
+    heading: null,
+    settingsFields: [
+      { key: "heading", label: "Section label", type: "text", help: "e.g. // find me" },
+    ],
+    settings: { heading: "// find me" },
+    itemLabel: "Link",
+    itemFields: [
+      { key: "label", label: "Label", type: "text" },
+      { key: "href", label: "URL", type: "text" },
+      {
+        key: "icon",
+        label: "Icon",
+        type: "select",
+        options: [
+          { label: "GitHub", value: "github" },
+          { label: "LinkedIn", value: "linkedin" },
+          { label: "Upwork", value: "upwork" },
+          { label: "Email", value: "mail" },
+        ],
+      },
+    ],
+    items: [
+      { label: "GitHub", href: "https://github.com/rsusano", icon: "github" },
+      { label: "LinkedIn", href: "https://www.linkedin.com/in/rafael-susano/", icon: "linkedin" },
+      {
+        label: "Upwork",
+        href: "https://www.upwork.com/freelancers/~01c2f2fbb4c2fa2b8b",
+        icon: "upwork",
+      },
+      { label: "Email", href: "mailto:rsusano123s@gmail.com", icon: "mail" },
+    ],
+  },
   {
     key: "hero",
     label: "Hero",

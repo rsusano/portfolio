@@ -13,8 +13,25 @@ import { Stack } from "@/components/portfolio/Stack";
 import { Contact } from "@/components/portfolio/Contact";
 import { SiteContentProvider, useVisibleSections } from "@/hooks/use-site-content";
 import { fetchSiteContent } from "@/lib/content-api";
+import { isSidebarSection } from "@/data/site-content";
+import { PREVIEW_DEVICE, PREVIEW_FLAG, type PreviewDevice } from "@/lib/preview-bridge";
+
+type HomeSearch = {
+  [PREVIEW_FLAG]?: "1";
+  [PREVIEW_DEVICE]?: PreviewDevice;
+};
 
 export const Route = createFileRoute("/")({
+  // Keep preview flags through routing so the editor iframe can force a
+  // desktop or mobile layout even when the pane is narrower than `lg`.
+  validateSearch: (search: Record<string, unknown>): HomeSearch => {
+    const preview = search[PREVIEW_FLAG];
+    if (preview !== "1" && preview !== 1 && preview !== true) return {};
+    return {
+      [PREVIEW_FLAG]: "1",
+      [PREVIEW_DEVICE]: search[PREVIEW_DEVICE] === "mobile" ? "mobile" : "desktop",
+    };
+  },
   // Resolved on the server so the rendered HTML already contains the saved
   // copy — visitors and crawlers never see the fallback text.
   loader: () => fetchSiteContent(),
@@ -46,17 +63,28 @@ function Index() {
   // Hero and the marquee sit outside the centred column, so they're placed by
   // hand; everything else renders in whatever order the dashboard saved.
   const showHero = sections.some((s) => s.key === "hero");
-  const inColumn = sections.filter((s) => s.key !== "hero");
+  const inColumn = sections.filter((s) => s.key !== "hero" && !isSidebarSection(s.key));
+  const search = Route.useSearch();
+  const previewDesktop = search[PREVIEW_FLAG] === "1" && search[PREVIEW_DEVICE] !== "mobile";
+  const previewMobile = search[PREVIEW_FLAG] === "1" && search[PREVIEW_DEVICE] === "mobile";
 
   return (
     <div className="relative min-h-screen">
-      <Sidebar />
-      <MobileBar />
-      <RightNav />
+      {previewMobile ? null : <Sidebar forceVisible={previewDesktop} />}
+      {previewDesktop ? null : <MobileBar />}
+      {previewMobile ? null : <RightNav />}
       {/* Bottom floating nav on mobile/tablet */}
-      <MobileNav />
+      {previewDesktop ? null : <MobileNav />}
 
-      <main className="relative lg:pl-[340px] xl:pr-16 pt-[57px] lg:pt-0 overflow-hidden">
+      <main
+        className={`relative overflow-hidden ${
+          previewDesktop
+            ? "pl-[340px] pt-0"
+            : previewMobile
+              ? "pt-[57px]"
+              : "pt-[57px] lg:pl-[340px] lg:pt-0 xl:pr-16"
+        }`}
+      >
         {/* Page background patterns & ambient glow gradients */}
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {/* Continuous dots background across middle and bottom sections */}
@@ -72,7 +100,7 @@ function Index() {
         </div>
 
         {/* Sidebar profile/stats shown inline on mobile */}
-        <MobileSidebar />
+        {previewDesktop ? null : <MobileSidebar forceVisible={previewMobile} />}
 
         {showHero ? <Hero /> : null}
         <Marquee />

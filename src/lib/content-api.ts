@@ -2,6 +2,7 @@ import { getSupabase, isSupabaseConfigured } from "./supabase";
 import {
   SECTIONS,
   getDefinition,
+  isSidebarSection,
   type Heading,
   type ItemData,
   type SectionDefinition,
@@ -223,13 +224,20 @@ export async function fetchDraft(): Promise<DraftSection[]> {
 
   const rows = (items ?? []) as SectionItemRow[];
 
-  return sections.map((section) => ({
+  const drafts = sections.map((section) => ({
     ...section,
     itemRows: rows
       .filter((i) => i.section_key === section.key)
       .sort((a, b) => a.position - b.position)
       .map((i) => ({ id: i.id, data: i.data })),
   }));
+
+  // Keep profile-panel blocks grouped above page sections so saving
+  // never rewrites homepage order just because a sidebar block moved.
+  return [
+    ...drafts.filter((d) => isSidebarSection(d.key)).sort((a, b) => a.position - b.position),
+    ...drafts.filter((d) => !isSidebarSection(d.key)).sort((a, b) => a.position - b.position),
+  ];
 }
 
 /**

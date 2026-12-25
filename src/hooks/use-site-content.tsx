@@ -86,18 +86,34 @@ function usePreviewChannel(
     style.textContent = HIGHLIGHT_STYLE;
     document.head.appendChild(style);
 
-    const sectionElements = () => Array.from(document.querySelectorAll<HTMLElement>("section[id]"));
+    const sectionElements = () =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>("section[id], [data-preview-section]"),
+      );
 
     const markHoverable = () => {
       for (const el of sectionElements()) el.dataset.previewHover = "";
     };
 
+    const isShown = (el: HTMLElement) => {
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+
     const select = (key: string | null) => {
+      let scrolled = false;
       for (const el of sectionElements()) {
-        const isMatch = el.id === key || (key === "hero" && el.id === "top");
+        const previewKey = el.dataset.previewSection;
+        const isMatch =
+          el.id === key ||
+          previewKey === key ||
+          (key === "hero" && el.id === "top");
         if (isMatch) {
           el.dataset.previewSelected = "true";
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (!scrolled && isShown(el)) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            scrolled = true;
+          }
         } else {
           delete el.dataset.previewSelected;
         }
@@ -119,10 +135,28 @@ function usePreviewChannel(
 
     // Report the section under the pointer without swallowing the click, so
     // links and buttons in the preview still behave normally.
+    const previewKeyFromEvent = (event: Event) => {
+      const path = event.composedPath();
+      for (const node of path) {
+        if (!(node instanceof HTMLElement) || !isShown(node)) continue;
+        const sidebarKey = node.dataset.previewSection;
+        if (sidebarKey) return sidebarKey;
+        if (node.matches("section[id]")) return node.id === "top" ? "hero" : node.id;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) return null;
+      const sidebarBlock = target.closest<HTMLElement>("[data-preview-section]");
+      if (sidebarBlock?.dataset.previewSection && isShown(sidebarBlock)) {
+        return sidebarBlock.dataset.previewSection;
+      }
+      const section = target.closest<HTMLElement>("section[id]");
+      if (!section || !isShown(section)) return null;
+      return section.id === "top" ? "hero" : section.id;
+    };
+
     const onPointerDown = (event: PointerEvent) => {
-      const section = (event.target as HTMLElement | null)?.closest("section[id]");
-      if (!section) return;
-      const key = section.id === "top" ? "hero" : section.id;
+      const key = previewKeyFromEvent(event);
+      if (!key) return;
       postToParent({ type: "portfolio:clicked", key });
     };
 

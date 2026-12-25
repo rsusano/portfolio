@@ -10,6 +10,16 @@ import type { ResolvedSection } from "./content-api";
 import type { Project } from "@/data/projects";
 
 export const PREVIEW_FLAG = "__preview";
+export const PREVIEW_DEVICE = "__device";
+
+export type PreviewDevice = "desktop" | "mobile";
+
+export function previewDevice(): PreviewDevice | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has(PREVIEW_FLAG)) return null;
+  return params.get(PREVIEW_DEVICE) === "mobile" ? "mobile" : "desktop";
+}
 
 /** Editor → preview: render this content. */
 export type ContentMessage = {
