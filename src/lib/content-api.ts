@@ -108,26 +108,73 @@ export async function seedSections(): Promise<void> {
 
   const have = new Set((existing ?? []).map((r) => (r as { key: string }).key));
   const missing = SECTIONS.filter((d) => !have.has(d.key));
-  if (!missing.length) return;
 
-  const { error: insertError } = await supabase.from("sections").insert(
-    missing.map((d) => ({
-      key: d.key,
-      position: d.position,
-      is_visible: true,
-      heading: d.heading,
-      settings: d.settings,
-    })),
-  );
-  if (insertError) throw insertError;
+  if (missing.length) {
+    const { error: insertError } = await supabase.from("sections").insert(
+      missing.map((d) => ({
+        key: d.key,
+        position: d.position,
+        is_visible: true,
+        heading: d.heading,
+        settings: d.settings,
+      })),
+    );
+    if (insertError) throw insertError;
 
-  const seedItems = missing.flatMap((d) =>
-    d.items.map((data, position) => ({ section_key: d.key, position, data })),
-  );
-  if (!seedItems.length) return;
+    const seedItems = missing.flatMap((d) =>
+      d.items.map((data, position) => ({ section_key: d.key, position, data })),
+    );
+    if (seedItems.length) {
+      const { error: itemsError } = await supabase.from("section_items").insert(seedItems);
+      if (itemsError) throw itemsError;
+    }
+  }
 
-  const { error: itemsError } = await supabase.from("section_items").insert(seedItems);
-  if (itemsError) throw itemsError;
+  // Contact used to be code-only, so an existing row can still have no links.
+  await ensureContactLinks(supabase);
+}
+
+async function ensureContactLinks(supabase: ReturnType<typeof getSupabase>): Promise<void> {
+  const contact = getDefinition("contact");
+  if (!contact?.items.length) return;
+
+  const read = async () => {
+    const { data, error } = await supabase
+      .from("section_items")
+      .select("id, position, data")
+      .eq("section_key", "contact")
+      .order("position", { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as SectionItemRow[];
+  };
+
+  let rows = await read();
+  if (!rows.length) {
+    const { error } = await supabase.from("section_items").insert(
+      contact.items.map((data, position) => ({ section_key: "contact", position, data })),
+    );
+    if (error) throw error;
+    rows = await read();
+  }
+
+  // React Strict Mode can seed twice before either insert finishes. If every
+  // contact link is still a default, collapse exact duplicates.
+  const linkKey = (item: ItemData) =>
+    [item.label, item.href, item.icon, item.style].map((value) => String(value ?? "")).join("|");
+  const defaults = new Set(contact.items.map(linkKey));
+  if (!rows.every((row) => defaults.has(linkKey(row.data)))) return;
+
+  const seen = new Set<string>();
+  const duplicateIds: string[] = [];
+  for (const row of rows) {
+    const key = linkKey(row.data);
+    if (seen.has(key)) duplicateIds.push(row.id);
+    else seen.add(key);
+  }
+  if (!duplicateIds.length) return;
+
+  const { error } = await supabase.from("section_items").delete().in("id", duplicateIds);
+  if (error) throw error;
 }
 
 export async function fetchSectionsForAdmin(): Promise<ResolvedSection[]> {

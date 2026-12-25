@@ -1,10 +1,14 @@
 import { motion } from "motion/react";
 import { useRef, useState } from "react";
-import { Linkedin, Send, CheckCircle2, Loader2 } from "lucide-react";
-import { SiUpwork } from "react-icons/si";
+import { Send, CheckCircle2, Loader2 } from "lucide-react";
 import { submitMessage } from "@/lib/messages-api";
+import { itemText, text, useSection } from "@/hooks/use-site-content";
+import { socialIcon } from "@/components/portfolio/profile-icons";
 
 export function Contact() {
+  const section = useSection("contact");
+  const heading = section.heading;
+  const links = section.items.length ? section.items : section.definition.items;
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "success">("idle");
   const [error, setError] = useState("");
@@ -54,18 +58,19 @@ export function Contact() {
           <div className="md:col-span-7 space-y-6">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-widest text-lime">
-                08 · {"{% contact %}"}
+                {heading?.num ?? "08"} · {"{% "}
+                {heading?.tag ?? "contact"}
+                {" %}"}
               </p>
               <h2 className="mt-3 text-4xl font-medium leading-[0.95] tracking-tight md:text-5xl">
-                Let's build
+                {heading?.title ?? "Let's build"}
                 <br />
                 <span className="font-display italic text-lime text-glow">
-                  something that converts.
+                  {heading?.italic ?? "something that converts."}
                 </span>
               </h2>
               <p className="mt-4 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
-                Got a Shopify build, a landing page, or a custom feature that needs an experienced
-                hand? Send a message directly, or reach out using the direct links.
+                {text(section, "description")}
               </p>
             </div>
 
@@ -78,11 +83,9 @@ export function Contact() {
               >
                 <CheckCircle2 className="h-12 w-12 text-lime" />
                 <h3 className="mt-3 text-lg font-medium text-foreground">
-                  Message sent successfully!
+                  {text(section, "successTitle", "Message sent successfully!")}
                 </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Thank you for reaching out, Rafael will get back to you shortly.
-                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{text(section, "successBody")}</p>
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -100,13 +103,13 @@ export function Contact() {
                       htmlFor="form-name"
                       className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
                     >
-                      Name
+                      {text(section, "nameLabel", "Name")}
                     </label>
                     <input
                       id="form-name"
                       type="text"
                       required
-                      placeholder="Your name"
+                      placeholder={text(section, "namePlaceholder", "Your name")}
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
                       className="w-full rounded-lg border border-border bg-background/50 px-4 py-2.5 font-mono text-[12px] text-foreground placeholder-muted-foreground/60 outline-none transition-all focus:border-lime focus:ring-1 focus:ring-lime/30"
@@ -117,13 +120,13 @@ export function Contact() {
                       htmlFor="form-email"
                       className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
                     >
-                      Email
+                      {text(section, "emailLabel", "Email")}
                     </label>
                     <input
                       id="form-email"
                       type="email"
                       required
-                      placeholder="email@example.com"
+                      placeholder={text(section, "emailPlaceholder", "email@example.com")}
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
                       className="w-full rounded-lg border border-border bg-background/50 px-4 py-2.5 font-mono text-[12px] text-foreground placeholder-muted-foreground/60 outline-none transition-all focus:border-lime focus:ring-1 focus:ring-lime/30"
@@ -135,13 +138,13 @@ export function Contact() {
                     htmlFor="form-message"
                     className="mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
                   >
-                    Message
+                    {text(section, "messageLabel", "Message")}
                   </label>
                   <textarea
                     id="form-message"
                     required
                     rows={4}
-                    placeholder="Tell me about your project..."
+                    placeholder={text(section, "messagePlaceholder", "Tell me about your project...")}
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                     className="w-full rounded-lg border border-border bg-background/50 px-4 py-2.5 font-mono text-[12px] text-foreground placeholder-muted-foreground/60 outline-none transition-all focus:border-lime focus:ring-1 focus:ring-lime/30 min-h-[110px] resize-none"
@@ -160,12 +163,12 @@ export function Contact() {
                   {status === "sending" ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Sending...
+                      {text(section, "sendingLabel", "Sending...")}
                     </>
                   ) : (
                     <>
                       <Send className="h-3.5 w-3.5" />
-                      Send Message
+                      {text(section, "submitLabel", "Send Message")}
                     </>
                   )}
                 </button>
@@ -176,59 +179,54 @@ export function Contact() {
           {/* Social Links on Right */}
           <div className="md:col-span-5 space-y-4">
             <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-              {"// Direct Contact"}
+              {text(section, "linksLabel", "// Direct Contact")}
             </p>
             <div className="flex flex-col gap-2">
-              <a
-                href="mailto:rsusano123s@gmail.com"
-                className="group flex items-center justify-between rounded-full bg-lime px-5 py-3 text-sm font-medium text-primary-foreground transition-transform hover:scale-[1.02]"
-              >
-                Email me
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </a>
-              <a
-                href="https://github.com/rsusano"
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center justify-between rounded-full border border-border bg-background px-5 py-3 text-sm font-medium transition-colors hover:bg-secondary"
-              >
-                GitHub · @rsusano
-                <span className="transition-transform group-hover:translate-x-1">↗</span>
-              </a>
-              <a
-                href="https://www.linkedin.com/in/rafael-susano/"
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center justify-between rounded-full border border-border bg-background px-5 py-3 text-sm font-medium transition-colors hover:bg-secondary"
-              >
-                <span className="flex items-center gap-2">
-                  <Linkedin className="h-4 w-4" />
-                  LinkedIn · Rafael Susano
-                </span>
-                <span className="transition-transform group-hover:translate-x-1">↗</span>
-              </a>
-              <a
-                href="https://www.upwork.com/freelancers/~01c2f2fbb4c2fa2b8b"
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center justify-between rounded-full border border-border bg-background px-5 py-3 text-sm font-medium transition-colors hover:bg-secondary"
-              >
-                <span className="flex items-center gap-2">
-                  <SiUpwork className="h-4 w-4 text-[#14A800]" />
-                  Upwork · Top-Rated
-                </span>
-                <span className="transition-transform group-hover:translate-x-1">↗</span>
-              </a>
+              {links.map((item, i) => {
+                const label = itemText(item, "label");
+                const href = itemText(item, "href") || "#";
+                const icon = itemText(item, "icon");
+                const primary = itemText(item, "style") === "primary";
+                const external = href.startsWith("http");
+                const Icon = icon && icon !== "none" ? socialIcon(icon) : null;
+                return (
+                  <a
+                    key={`${label}-${i}`}
+                    href={href}
+                    target={external ? "_blank" : undefined}
+                    rel={external ? "noreferrer" : undefined}
+                    className={
+                      primary
+                        ? "group flex items-center justify-between rounded-full bg-lime px-5 py-3 text-sm font-medium text-primary-foreground transition-transform hover:scale-[1.02]"
+                        : "group flex items-center justify-between rounded-full border border-border bg-background px-5 py-3 text-sm font-medium transition-colors hover:bg-secondary"
+                    }
+                  >
+                    <span className="flex items-center gap-2">
+                      {Icon ? (
+                        <Icon
+                          className={`h-4 w-4 ${icon === "upwork" ? "text-[#14A800]" : ""}`}
+                        />
+                      ) : null}
+                      {label}
+                    </span>
+                    <span className="transition-transform group-hover:translate-x-1">
+                      {external ? "↗" : "→"}
+                    </span>
+                  </a>
+                );
+              })}
             </div>
           </div>
         </div>
       </motion.div>
 
       <footer className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 font-mono text-[11px] uppercase tracking-widest text-muted-foreground md:flex-row">
-        <span>© {new Date().getFullYear()} Rafael Susano · Shopify Partner</span>
+        <span>
+          © {new Date().getFullYear()} {text(section, "footerLeft", "Rafael Susano · Shopify Partner")}
+        </span>
         <span className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-lime animate-pulse" />
-          Built by Rafael Susano
+          {text(section, "footerRight", "Built by Rafael Susano")}
         </span>
       </footer>
     </section>
